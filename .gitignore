@@ -1,5 +1,4 @@
 node_modules/
-data/
 out/
 dist/
 *.log
@@ -7,3 +6,16 @@ dist/
 .env.*
 .DS_Store
 Thumbs.db
+
+# data/: ship the game data the overlay needs (db.json, images/, icon-index.json,
+# maps/, sitemap-sections.json, icons/learned/). Keep out personal state,
+# screenshots, debug logs and the raw HTML cache.
+data/cache/
+data/samples/
+data/screens/
+data/screenshot-*.png
+data/progress.json
+data/journal-progress.json
+data/icons/inbox/
+data/icons/ignored/
+data/maps/_capture-log.json
