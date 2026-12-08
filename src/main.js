@@ -19,6 +19,7 @@ import { createInputWatch } from './journal/keys.js';
 import { createGameSaves, gameProgress, settingsWarnings, modeName } from './gameSaves.js';
 import { seedData } from './dataDir.js';
 import { createUpdater } from './updater.js';
+import { pickBounds } from './windowBounds.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Packaged builds work in a writable copy of the shipped data (src/dataDir.js).
@@ -59,8 +60,8 @@ const readJson = (p, fallback) => fs.readFile(p, 'utf8').then(JSON.parse).catch(
 const saveSettings = () => fs.writeFile(SETTINGS(), JSON.stringify(settings, null, 2)).catch(() => {});
 
 function createOverlay() {
-  const { workArea } = screen.getPrimaryDisplay();
-  const bounds = settings.bounds ?? { width: 360, height: 520, x: workArea.x + workArea.width - 380, y: workArea.y + 80 };
+  const areas = screen.getAllDisplays().map((d) => d.workArea);
+  const bounds = pickBounds(settings.bounds, areas, screen.getPrimaryDisplay().workArea);
   overlay = new BrowserWindow({
     ...bounds,
     frame: false,
@@ -277,7 +278,20 @@ ipcMain.on('update:auto', (_e, on) => {
   updater.reschedule();
 });
 
-app.whenReady().then(async () => {
+// One overlay at a time: launching again (e.g. double-clicking the slow-to-unpack portable exe
+// twice) brings the running overlay forward instead of starting a second copy.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!overlay || overlay.isDestroyed()) return;
+    overlay.show();
+    overlay.focus();
+  });
+  app.whenReady().then(start);
+}
+
+async function start() {
   if (app.isPackaged) await seedData(path.join(process.resourcesPath, 'data'), DATA, app.getVersion());
   serveImages();
   settings = { ...settings, ...(await readJson(SETTINGS(), {})) };
@@ -340,7 +354,7 @@ app.whenReady().then(async () => {
   globalShortcut.register(HOTKEY_MARKERS, () => markers.toggle());
   globalShortcut.register(HOTKEY_TOGGLE, () => (overlay.isVisible() ? overlay.hide() : overlay.showInactive()));
   globalShortcut.register(HOTKEY_CLICKTHROUGH, () => setClickThrough(!clickThrough));
-});
+}
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();

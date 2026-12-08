@@ -7,7 +7,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/progress.test.js test/keep.test.js test/mapCapture.test.js test/vision.test.js test/markers.test.js test/questMarkers.test.js test/learn.test.js test/mapLocate.test.js test/mapTrack.test.js test/journal.test.js test/focus.test.js test/gameSaves.test.js test/dataDir.test.js test/updater.test.js",
+    "test": "node --test test/progress.test.js test/keep.test.js test/mapCapture.test.js test/vision.test.js test/markers.test.js test/questMarkers.test.js test/learn.test.js test/mapLocate.test.js test/mapTrack.test.js test/journal.test.js test/focus.test.js test/gameSaves.test.js test/dataDir.test.js test/updater.test.js test/windowBounds.test.js",
     "icons": "node src/vision/cli.js icons",
     "recognise": "node src/vision/cli.js recognise",
     "dist": "electron-builder --win portable --publish never",

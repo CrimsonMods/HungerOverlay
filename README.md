@@ -16,6 +16,15 @@ The overlay is an ordinary always-on-top window. It hooks nothing, loads no DLLs
 ### Planned Updates:
 - Lower CPU use while moving items around in menus
 
+## Screenshots
+**In-game item markers**: badges on stash and inventory cells for items your quests need
+
+![In-game item markers on the stash screen](.github/images/stash-example.jpg)
+
+**In-game map markers**: numbered markers for your quests drawn over the in-game map
+
+![Quest markers on the in-game map](.github/images/map-example.jpg)
+
 ## Installation
 * Download _HungerOverlay-(version)-portable.exe_ from the [latest release](https://github.com/CrimsonMods/HungerOverlay/releases/latest)
 * Run it. No installer needed; your data is kept in _%APPDATA%\hunger-overlay_
