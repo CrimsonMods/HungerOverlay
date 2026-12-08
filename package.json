@@ -1,0 +1,21 @@
+{
+  "name": "hunger-overlay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal, injection-free game overlay for HUNGER using hunger-companion.com data.",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/progress.test.js test/keep.test.js test/mapCapture.test.js test/vision.test.js test/markers.test.js test/questMarkers.test.js test/learn.test.js test/mapLocate.test.js test/mapTrack.test.js test/journal.test.js test/focus.test.js test/gameSaves.test.js",
+    "icons": "node src/vision/cli.js icons",
+    "recognise": "node src/vision/cli.js recognise"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0"
+  }
+}

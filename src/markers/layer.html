@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>HUNGER Overlay markers</title>
+  <link rel="stylesheet" href="markers.css">
+  <link rel="stylesheet" href="questLayer.css">
+</head>
+<body>
+  <!-- One window for both (layer.js): item badges in inventory screens, quest markers on the map. -->
+  <div id="badges" class="layer"></div>
+  <div id="quests" class="layer"></div>
+  <script type="module" src="markers.js"></script>
+  <script type="module" src="questLayer.js"></script>
+</body>
+</html>

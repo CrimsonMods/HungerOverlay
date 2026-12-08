@@ -1,0 +1,11 @@
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; pointer-events: none; user-select: none; }
+.layer { position: absolute; inset: 0; }
+/* Same look as the overlay's Map tab and the site's tracker: numbered, coloured per quest. */
+.qm { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; font-family: "Segoe UI", system-ui, sans-serif; }
+.qm .dot { width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--c); border: 0.14em solid #fff; box-shadow: 0 0 0 0.08em rgba(0, 0, 0, 0.7), 0 0.1em 0.3em rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; position: relative; }
+.qm.dia .dot { border-radius: 0.2em; transform: rotate(45deg); }
+.qm .dot b { font-size: 0.85em; font-weight: 800; color: #111; line-height: 1; }
+.qm.dia .dot b { transform: rotate(-45deg); }
+.qm .dot i { position: absolute; top: -0.7em; right: -0.75em; min-width: 1.1em; height: 1.1em; padding: 0 0.2em; border-radius: 0.6em; background: #111; color: #fff; font-size: 0.7em; font-style: normal; font-weight: 700; line-height: 1.1em; text-align: center; }
+.qm.dia .dot i { transform: rotate(-45deg); }
+.qm .tag { margin-top: 0.35em; padding: 0.1em 0.4em; border-radius: 0.3em; background: rgba(20, 17, 14, 0.82); color: #f1e7d2; font-size: 0.7em; white-space: nowrap; max-width: 18em; overflow: hidden; text-overflow: ellipsis; }
