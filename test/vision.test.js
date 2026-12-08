@@ -67,6 +67,38 @@ test('menuOpen sees the BACK button, also from a copied region', () => {
   assert.equal(menuOpen({ data, width: r.w, height: r.h, ox: r.x, oy: r.y, fullHeight: f.height }).open, true);
 });
 
+test('menuOpen finds a BACK button a few pixels off, but not stray lines', () => {
+  const H = 1080;
+  const b = backButtonBox(H);
+  const shifted = frame(1920, H);
+  rect(shifted, b.x0 + 6, b.y0 - 8, b.x1 - b.x0 + 1, b.y1 - b.y0 + 1); // as on a real 1080p stash screenshot
+  assert.equal(menuOpen(shifted).open, true);
+
+  const r = backButtonRegion(shifted.width, H);
+  const data = new Uint8ClampedArray(r.w * r.h * 4);
+  for (let y = 0; y < r.h; y++) data.set(shifted.data.subarray(((r.y + y) * shifted.width + r.x) * 4, ((r.y + y) * shifted.width + r.x + r.w) * 4), y * r.w * 4);
+  assert.equal(menuOpen({ data, width: r.w, height: r.h, ox: r.x, oy: r.y, fullHeight: H }).open, true);
+
+  // Four lines near the spot that don't make a box of the button's size.
+  const stray = frame(1920, H);
+  rect(stray, b.x0, b.y0, b.x1 - b.x0 + 1, Math.round((b.y1 - b.y0) * 0.6));
+  assert.equal(menuOpen(stray).open, false);
+});
+
+test('findCells finds cells in a small frame (searched on an upscaled copy)', () => {
+  const f = frame(1024, 576);
+  // 1-px frame lines as at 576 px high: 42 px cells whose neighbouring lines are 3 px apart,
+  // the distance the line test compares against, so at this size each hides the other.
+  const one = (x, y, w, h, v = 90) => {
+    for (let i = x; i < x + w; i++) { px(f, i, y, v); px(f, i, y + h - 1, v); }
+    for (let j = y; j < y + h; j++) { px(f, x, j, v); px(f, x + w - 1, j, v); }
+  };
+  for (let i = 0; i < 6; i++) one(450 + i * 44, 290, 42, 42);
+  const cells = findCells(f);
+  assert.equal(cells.length, 6, JSON.stringify(cells));
+  for (const [i, c] of cells.entries()) assert.ok(Math.abs(c.x - (450 + i * 44)) <= 2 && Math.abs(c.w - 42) <= 3, JSON.stringify(c));
+});
+
 test('accepted needs a high score with a lead, or a clear lead', () => {
   assert.equal(accepted(0.99, 0.2), true);
   assert.equal(accepted(0.94, 0.06), true);

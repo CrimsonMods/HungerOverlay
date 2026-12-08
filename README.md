@@ -1,126 +1,101 @@
 # HUNGER Overlay
+`Windows` `No injection` overlay for HUNGER: wiki lookups, quest tracking and in-game item markers on top of your game.
 
-A personal game overlay for HUNGER. It searches wiki data from
-[hunger-companion.com](https://hunger-companion.com/), stored locally in `data/`, and it shows
-your tracker progress there.
+Search every item, creature, NPC and quest without alt-tabbing. See what your unfinished quests still need, where their objectives are on the map, and which items in your inventory or stash are worth keeping.
 
-**No injection:** the overlay is an ordinary always-on-top window. It hooks nothing, loads no DLLs and
-never reads game memory. Run the game in **borderless windowed** mode, or the overlay can't sit on top
-of it.
+The overlay is an ordinary always-on-top window. It hooks nothing, loads no DLLs and never reads game memory. Item markers only look at the game window's pixels, the same way OBS or Discord screen share do.
 
-## Setup
+## Features
+- **Search**: stats, how to get it, drop rates, vendors, recipes and full quest chains for every entry
+- **My progress**: pinned quests with live objective ticks, quests available next, per-character totals
+- **Items to keep**: everything your unfinished quests ask for, with have / need counts
+- **Map**: numbered markers for your pinned and tracked quests
+- **In-game item markers**: badges on inventory, stash and loot cells for items your quests need
+- **In-game map markers**: your quest markers drawn right over the in-game map
 
-```powershell
-npm install
-```
+### Planned Updates:
+- Lower CPU use while moving items around in menus
 
-## Data
+## Installation
+* Download _HungerOverlay-(version)-portable.exe_ from the [latest release](https://github.com/CrimsonMods/HungerOverlay/releases/latest)
+* Run it. No installer needed; your data is kept in _%APPDATA%\hunger-overlay_
+* It updates itself: new releases download in the background and install when you quit (or click **Restart now**). Turn it off in **Settings → Updates**
+* Set HUNGER to **Borderless Windowed** (or borderless fullscreen), otherwise the overlay can't sit on top of it
 
-The game data ships in `data/`: `db.json` (items, creatures, NPCs, quests …), the item and map pictures
-in `data/images/`, and quest marker positions in `data/maps/`. The overlay shows only these local copies;
-it never loads images from the site.
-
-The data is the work of the [hunger-companion.com](https://hunger-companion.com/) author.
-
-## Run the overlay
-
-```powershell
-npm start
-```
-
+## Hotkeys
 | Hotkey | Action |
 | --- | --- |
-| `Ctrl+Shift+H` | Show / hide |
-| `Ctrl+Shift+L` | Click-through on/off (mouse goes to the game) |
-| `Ctrl+Shift+M` | In-game item markers on/off |
+| `Ctrl+Shift+H` | Show / hide the overlay |
+| `Ctrl+Shift+L` | Click-through on / off (mouse goes to the game) |
+| `Ctrl+Shift+M` | In-game item markers on / off |
 
-**My progress → Import** opens the site in its own window with a saved session. Log in (or stay a
-guest), then close the window. Only the site's own `hc*` local-storage keys are copied to
-`data/progress.json`.
+## Tracking Your Progress
+* **Journal sync**: open your Journal in game (`J`) and the overlay reads your quest list off the screen. You can also press **Sync** in the **My progress** tab while the Journal is open.
+* **Pinned quests**: quests you pin in game are picked up from the game's own save files automatically.
 
-**Quest markers:** while that window is open, open each map in the site's Quest Tracker. The overlay keeps
-a copy of the marker data your page loads (`/api/expedition/v1/<build>/…` and `/api/maps/<id>/points`) in
-`data/maps/raw/`, with `data/maps/index.json` mapping map ids to maps. It reads only responses your own browsing already fetched and never sends a
-request itself. The My progress
-tab lists which maps still need a visit.
+## In-Game Item Markers
+Off by default. Turn them on in **Settings → In-game markers** or with `Ctrl+Shift+M`.
 
-## In-game item markers
+While an inventory, stash or loot screen is open, items your unfinished quests need get a badge:
 
-While an inventory, stash, loot-container or creature-loot screen is open, every item your unfinished
-quests need gets a badge in the bottom-left corner of its cell: `★ 3` pinned quest (3 still needed),
-`3` story quest, `R 3` repeatable only, `✓` you have enough (counts come from **Items to keep**). Turn it on
-in **Settings → In-game markers** or with `Ctrl+Shift+M`; it is off by default.
+| Badge | Meaning |
+| --- | --- |
+| `★ 3` | Pinned quest, 3 still needed |
+| `3` | Story quest |
+| `R 3` | Repeatable quest only |
+| `✓` | You already have enough |
 
-It only reads pixels of the game window, through the same Windows window-capture path OBS and Discord use,
-and draws in its own transparent, click-through window. Nothing is injected and no game memory is read.
-Turning markers off stops all capture.
+### Teaching Icons
+Some items (mostly weapons, armour and bags) have no usable picture baked in, so the overlay can't recognise them at first. You can teach it:
 
-The first time markers start, the overlay builds `data/icon-index.json` (a fingerprint of every item icon
-in `data/images/`, about 4 s). It rebuilds it by itself when the files in `data/images/`
-change.
+1. With markers on, icons it can't name are saved for you.
+2. Open **Settings → Teach icons**, type the item name for each picture and **Save**. Use **Not an item** for empty slots and anything else that isn't an item.
+3. Named it wrong? Open **Named icons** at the bottom of that view and press **Forget**.
 
-Check recognition on screenshots without the game (`data/screens/*.png|jpg`):
+### Notes
+- Works at any resolution; best above 900 px tall. Smaller icons are recognised less often.
+- Uses roughly 4–5% of one CPU core while you play, a bit more while moving items in menus. Turning markers off stops all screen capture.
 
-```powershell
-npm run recognise
-```
+## Tech Support
 
-Writes `data/screens/out/<name>.png` (every cell found, boxed and labelled) and `<name>.matches.png` (each
-cell next to the icon it matched), plus `report.json`. Cells it couldn't name also go to the teach inbox
-(below); add `--no-collect` to skip that.
+Join my [Modding Discord](https://discord.gg/xzd5U5cNyD) for help with issues or anything modding related!
 
-### Teaching it icons
+## Support The Developer
 
-Some items have no usable picture on the site (3D renders only), and gear changes with wear. You can teach
-those yourself:
+Want to support my development?
 
-1. While markers are on, cells the overlay can't name are saved to `data/icons/inbox/`, each different icon
-   once (turn this off with **Keep icons it can't name** in Settings). `npm run recognise` adds the ones in
-   your screenshots too.
-2. Open **Settings → Teach icons**, type the item for each picture and **Save**. Use **Not an item** for
-   empty-slot silhouettes and anything else that isn't an item, so it isn't asked again.
-3. A named icon is matched from the next frame on. Named a picture wrongly? Open **Named icons** at the bottom
-   of the Teach view and press **Forget**: it goes back to the inbox.
+<!-- games:start -->
+**Buy / Play My Games!**
 
-The pictures stay in `data/icons/` (`inbox/`, `learned/` named `<item>--<time>.png`, `ignored/`) and are
-added to the icon index on every rebuild. More screenshots of different screens and items help: each one is
-a chance to collect an icon it doesn't know yet.
+<p align="center">
+    <a href="https://store.steampowered.com/app/1490570/git_gud?utm_source=HungerOverlay">
+        <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1490570/88fe8479154764080427ee0b703b2b72447740a4/header.jpg?t=1757900982" alt="gitgud" width="250"/>
+    </a>
+    <a href="https://store.steampowered.com/app/2464060/ZYNDECK_VX_Card_Battler?utm_source=HungerOverlay">
+        <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2464060/66e793c3ce8a48490a373bb9b9dbe8cd04e90e7c/header.jpg?t=1785855719" alt="ZYNDECK" width="250"/>
+    </a>
+    <a href="https://store.steampowered.com/app/713740/Train_Your_Minibot?utm_source=HungerOverlay">
+        <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/713740/header.jpg" alt="TrainYourMinibot" width="250"/>
+    </a>
+    <a href="https://store.steampowered.com/app/720190/Wizards?utm_source=HungerOverlay">
+        <img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/720190/71a5b98a76336fd59b936459d72b260e116afd41/header.jpg?t=1791665134" alt="Wizards" width="250"/>
+    </a>
+    <a href="https://store.steampowered.com/app/3819510/DexSweeper?utm_source=HungerOverlay">
+        <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3819510/6d92a431630be001667a7da561938d84714264c2/header.jpg?t=1757724028" alt="DexSweeper" width="250"/>
+    </a>
+    <a href="https://store.steampowered.com/app/4078670/Vice_Versa?utm_source=HungerOverlay">
+        <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4078670/4c2bc7448fab37d5cb3829eca56992e9d4c2c5c6/header.jpg?t=1774046157" alt="Vice Versa" width="250"/>
+    </a>
+</p>
 
-Limits:
+**Free to Plays**
+<p align="center">
+    <a href="https://coinandpike.com">
+        <img src="https://coinandpike.com/assets/coin-and-pike-capsule.jpg" alt="Coin & Pike" width="250"/>
+    </a>
+    <a href="https://store.steampowered.com/app/1792500/Boring_Movies?utm_source=HungerOverlay">
+        <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1792500/header.jpg?t=1754577490" alt="BoringMovies" width="250"/>
+    </a>
+</p>
 
-- The game window is found by its title (starts with `HUNGER`; `markers.windowTitle` in the settings file).
-- Markers sit on the display whose pixel size matches the game window, so run the game borderless
-  fullscreen.
-- Items whose only picture on the site is a 3D render (most weapons, armour, bags; also Heavy and Exotic
-  Ammunition, Robust Ampoule and Sealed Bloodbag) are not recognised until you teach them (above).
-- CPU: about 4–5% of one core while you play with no menu open (Windows window capture itself costs
-  about 1.6% per captured frame per second), more while you move items in a menu. Start with
-  `HO_PERF=1` set to log scan statistics to the console every 10 s.
-- Tuned on 3440×1440 screenshots at the default UI scale. Other resolutions should work (sizes scale with
-  the window height) but are untested.
-
-## Status
-
-- [x] Overlay window, hotkeys, opacity, click-through
-- [x] Progress import (raw view)
-- [x] Detail-page parser (items, creatures, characters …) and full quest chain from `/quests/tree`
-- [x] Overlay detail view: stats, how to get it, drop rates, vendors, recipes, quest chain, linked entries
-- [x] Quest pages: objectives (with best source), hand-in rewards, map; NPC offers; gathering/container stats; drop bands
-- [x] Progress view per character: pinned quests with live objective ticks, quests available next, standalone quests, per-giver totals
-
-- [x] Items to keep: what your unfinished quests ask for (All / Pinned / Story ahead / Repeatables), with have/need counters per character
-
-- [x] Quest marker capture from your own Quest Tracker browsing (`data/maps/`)
-- [x] Map tab: the site's map picture with numbered markers for pinned/tracked quests (chance filter, zoom, pan).
-- [x] In-game map locator (`src/vision/mapLocate.js`, `mapScreen.js`): detects the open map, which map it is, and its
-  scale and offset on screen, tested on `data/screens/map-*.jpg`
-- [x] Quest markers over the in-game map, live: while in-game markers are on, opening the map shows your pinned and
-  tracked quests' markers on it (numbered as in the Map tab; labels from 2× zoom). They hide while you pan or zoom and
-  come back once the view is found again (`src/markers/mapScan.js`, `questOverlay.js`, `src/vision/mapTrack.js`)
-- [x] In-game item markers: offline recogniser, icon index, menu detection, live window capture, badge window
-- [x] Teaching icons the site has no picture for (Settings → Teach icons)
-- [x] In-game item markers: checked and tuned in a real session (badges within about half a second)
-- [ ] In-game item markers: CPU while moving items in a menu is still above 5% of a core
-
-Re-import from **My progress** after playing to refresh ticks. Pins are kept in the overlay only; quests you
-track on the site also appear under Pinned.
+<!-- games:end -->

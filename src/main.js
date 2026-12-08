@@ -2,6 +2,7 @@
 // no hooks into the game process, no DLLs, no memory reads. The game must run
 // in borderless-windowed mode for it to show on top.
 import { app, BrowserWindow, globalShortcut, ipcMain, shell, screen, protocol, net } from 'electron';
+import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -16,11 +17,15 @@ import { createQuestOverlay } from './markers/questOverlay.js';
 import { createLayer } from './markers/layer.js';
 import { createInputWatch } from './journal/keys.js';
 import { createGameSaves, gameProgress, settingsWarnings, modeName } from './gameSaves.js';
+import { seedData } from './dataDir.js';
+import { createUpdater } from './updater.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = path.join(ROOT, 'data');
+// Packaged builds work in a writable copy of the shipped data (src/dataDir.js).
+const DATA = app.isPackaged ? path.join(app.getPath('userData'), 'data') : path.join(ROOT, 'data');
 const SETTINGS = () => path.join(app.getPath('userData'), 'overlay-settings.json');
 const SITE = 'https://hunger-companion.com/';
+const REPO = 'CrimsonMods/HungerOverlay'; // GitHub Releases the updater reads (src/updater.js)
 
 const HOTKEY_TOGGLE = 'Control+Shift+H';
 const HOTKEY_CLICKTHROUGH = 'Control+Shift+L';
@@ -47,7 +52,8 @@ let questOverlay; // quest markers on the in-game map (rides on the markers' cap
 let input; // one watcher process for the Journal key and whether the game is in front
 let gameSaves; // the game's own save files: quests pinned in the game, Journal entries opened
 let game = null; // gameProgress(): { [hero]: { pinned, seen } } as quest slugs
-let settings = { bounds: null, opacity: 0.92, character: null, pinned: {}, stock: {} };
+let updater; // new versions from GitHub Releases (portable exe only)
+let settings = { bounds: null, opacity: 0.92, character: null, pinned: {}, stock: {}, autoUpdate: true };
 
 const readJson = (p, fallback) => fs.readFile(p, 'utf8').then(JSON.parse).catch(() => fallback);
 const saveSettings = () => fs.writeFile(SETTINGS(), JSON.stringify(settings, null, 2)).catch(() => {});
@@ -262,11 +268,32 @@ ipcMain.on('overlay:quit', () => app.quit());
 ipcMain.on('open:external', (_e, url) => {
   if (typeof url === 'string' && url.startsWith(SITE)) shell.openExternal(url);
 });
+ipcMain.handle('update:get', () => ({ ...updater.state(), auto: settings.autoUpdate }));
+ipcMain.handle('update:check', () => updater.check());
+ipcMain.handle('update:restart', () => updater.restart());
+ipcMain.on('update:auto', (_e, on) => {
+  settings.autoUpdate = Boolean(on);
+  saveSettings();
+  updater.reschedule();
+});
 
 app.whenReady().then(async () => {
+  if (app.isPackaged) await seedData(path.join(process.resourcesPath, 'data'), DATA, app.getVersion());
   serveImages();
   settings = { ...settings, ...(await readJson(SETTINGS(), {})) };
   createOverlay();
+  updater = createUpdater({
+    repo: REPO,
+    current: app.getVersion(),
+    // Set by the portable exe's launcher; absent from source, so updates stay off there.
+    exe: app.isPackaged ? process.env.PORTABLE_EXECUTABLE_FILE ?? null : null,
+    enabled: () => settings.autoUpdate,
+    notify: (st) => overlay && !overlay.isDestroyed() && overlay.webContents.send('update:state', st),
+    fetch: net.fetch, // follows the system proxy
+    spawn: (exe) => spawn(exe, [], { detached: true, stdio: 'ignore' }).unref(),
+    quit: () => app.quit(),
+  });
+  updater.start();
   input = createInputWatch({ title: () => settings.markers?.windowTitle ?? 'HUNGER' });
   // One click-through drawing window over the game for item badges and quest markers.
   const layer = createLayer({ BrowserWindow, dir: path.join(ROOT, 'src', 'markers') });
@@ -317,6 +344,8 @@ app.whenReady().then(async () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  updater?.stop();
+  updater?.applyOnQuit(); // a downloaded update replaces the exe, so the next launch is the new version
   journal?.stop();
   input?.stop();
   gameSaves?.stop();

@@ -15,6 +15,11 @@
       <button id="quit" class="icon no-drag" title="Quit">×</button>
     </header>
 
+    <div id="update-bar" class="update-bar no-drag" hidden>
+      <span id="update-bar-text"></span>
+      <button id="update-bar-restart">Restart now</button>
+    </div>
+
     <nav class="tabs no-drag">
       <button data-tab="search" class="active">Search</button>
       <button data-tab="progress">My progress</button>
@@ -97,6 +102,11 @@
         <label class="row"><input id="markers-collect" type="checkbox"> Keep icons it can't name, to teach it later</label>
         <button id="teach-open">Teach icons</button>
         <p id="markers-status" class="muted"></p>
+      </fieldset>
+      <fieldset class="updates">
+        <legend>Updates</legend>
+        <label class="row"><input id="update-auto" type="checkbox"> Download new versions automatically (installed when you quit)</label>
+        <div class="row"><button id="update-check">Check now</button> <span id="update-status" class="muted"></span></div>
       </fieldset>
       <p class="muted" id="hotkeys"></p>
       <p class="muted">Data: hunger-companion.com.</p>

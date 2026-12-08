@@ -1,6 +1,7 @@
 import { itemsToKeep, keepTab, badgeMap } from './keep.js';
 import { renderQuestMap } from './questmap.js';
 import { initJournal } from './journal.js';
+import { initUpdates } from './updates.js';
 
 const $ = (id) => document.getElementById(id);
 let records = [];
@@ -443,6 +444,7 @@ async function initMarkers() {
   $('hotkeys').textContent = `${s.hotkeys.toggle}: show/hide · ${s.hotkeys.clickThrough}: toggle click-through · ${s.hotkeys.markers}: markers on/off`;
   initMarkers();
   initJournal();
+  initUpdates();
   renderTeach();
   prefs = { ...prefs, ...(await window.overlay.getPrefs()) };
   await loadDb();

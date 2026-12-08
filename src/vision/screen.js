@@ -3,9 +3,14 @@
 // never does. At 3440Ã—1440 its double frame line runs x 63â€“276, y 1339â€“1396. The UI
 // scales with the frame height and is anchored to the left edge.
 //
+// The button is looked for up to SLACK × height away from that spot (one screenshot at
+// 1920×1080 had it 6 px right and 8 px up), but its four sides must still make a box of
+// the right size, which a stray line in the game world doesn't.
+//
 // Only the pixels around that rectangle are read, so this is fine to run every second.
 
 const BOX_1440 = { x0: 63, y0: 1339, x1: 276, y1: 1396 };
+const SLACK = 1 / 90; // how far the button may sit from where it is expected (share of height)
 
 const lum = (d, i) => (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
 
@@ -42,9 +47,19 @@ export function backButtonBox(height) {
 // captured frame while no menu is open.
 export function backButtonRegion(width, height) {
   const { x0, y0, x1, y1 } = backButtonBox(height);
-  const m = Math.ceil(height / 120);
+  const m = Math.ceil(height / 120) + Math.ceil(height * SLACK);
   const x = Math.max(0, x0 - m), y = Math.max(0, y0 - m);
   return { x, y, w: Math.min(width, x1 + m) - x, h: Math.min(height, y1 + m) - y };
+}
+
+// The offset in [-slack, slack] where a side's line is covered best: { at, share }.
+function bestLine(frame, horizontal, at, from, to, tol, slack) {
+  let best = { at, share: -1 };
+  for (let d = -slack; d <= slack; d++) {
+    const share = lineShare(frame, horizontal, at + d, from, to, tol);
+    if (share > best.share || (share === best.share && Math.abs(d) < Math.abs(best.at - at))) best = { at: at + d, share };
+  }
+  return best;
 }
 
 // Returns { open, sides: [top, bottom, left, right] } with each side's line coverage.
@@ -53,12 +68,18 @@ export function menuOpen(frame) {
   const H = frame.fullHeight ?? frame.height;
   const { x0, y0, x1, y1 } = backButtonBox(H);
   const tol = Math.max(3, Math.round(H / 360));
-  const pad = Math.round((x1 - x0) * 0.08);
-  const sides = [
-    lineShare(frame, true, y0, x0 + pad, x1 - pad, tol),
-    lineShare(frame, true, y1, x0 + pad, x1 - pad, tol),
-    lineShare(frame, false, x0, y0 + 6, y1 - 6, tol),
-    lineShare(frame, false, x1, y0 + 6, y1 - 6, tol),
-  ];
-  return { open: sides.every((s) => s >= 0.6), sides };
+  const slack = Math.ceil(H * SLACK);
+  // Top and bottom first: the button is wide, so their middle part is sampled even when it
+  // sits a little to one side. That gives its height on screen; the left and right sides
+  // are then read at that height.
+  const padX = Math.round((x1 - x0) * 0.08) + slack;
+  const top = bestLine(frame, true, y0, x0 + padX, x1 - padX, tol, slack);
+  const bot = bestLine(frame, true, y1, x0 + padX, x1 - padX, tol, slack);
+  const dy = Math.round((top.at - y0 + bot.at - y1) / 2);
+  const left = bestLine(frame, false, x0, y0 + dy + 6, y1 + dy - 6, tol, slack);
+  const right = bestLine(frame, false, x1, y0 + dy + 6, y1 + dy - 6, tol, slack);
+  const sides = [top.share, bot.share, left.share, right.share];
+  // Lines found at different offsets must still be the button's height and width apart.
+  const fits = Math.abs(bot.at - top.at - (y1 - y0)) <= 2 * tol && Math.abs(right.at - left.at - (x1 - x0)) <= 2 * tol;
+  return { open: fits && sides.every((s) => s >= 0.6), sides };
 }

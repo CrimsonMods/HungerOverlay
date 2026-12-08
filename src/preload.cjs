@@ -33,4 +33,9 @@ contextBridge.exposeInMainWorld('overlay', {
   onJournalState: (cb) => ipcRenderer.on('journal:state', (_e, st) => cb(st)),
   getGameState: () => ipcRenderer.invoke('game:get'),
   onGameState: (cb) => ipcRenderer.on('game:state', (_e, st) => cb(st)),
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  restartToUpdate: () => ipcRenderer.invoke('update:restart'),
+  setAutoUpdate: (on) => ipcRenderer.send('update:auto', on),
+  onUpdateState: (cb) => ipcRenderer.on('update:state', (_e, st) => cb(st)),
 });

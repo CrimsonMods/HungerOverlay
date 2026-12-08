@@ -64,7 +64,45 @@ const iou = (p, q) => {
 
 // Returns [{ x, y, w, h, wide }] in frame pixels, sorted top-to-bottom, left-to-right.
 export function findCells(frame, { gray } = {}) {
-  return findCellsIn(gray ?? toGray(frame), frame.width, frame.height, frame.height);
+  return findCellsScaled(gray ?? toGray(frame), frame.width, frame.height, frame.height);
+}
+
+// Below this frame height neighbouring cells' frame lines (and icon art) come within RIDGE
+// px of a line, so the line test, which wants a line brighter than the pixels RIDGE px either
+// side, misses them. There the search runs on a grey copy upscaled towards UPSCALE_TO (at
+// most 2×; boxes are mapped back). A real 1024×576 screenshot went from misplaced boxes to
+// every slot found. From 900 px up it costs more cells than it finds, so it stays off there.
+export const UPSCALE_BELOW = 800;
+const UPSCALE_TO = 1200;
+
+// Bilinear upscale of a grey image by f.
+function upscale(g, width, height, f) {
+  const W = Math.round(width * f), H = Math.round(height * f);
+  const out = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const sy = Math.min(height - 1, Math.max(0, (y + 0.5) / f - 0.5));
+    const y0 = Math.floor(sy), y1 = Math.min(height - 1, y0 + 1), fy = sy - y0;
+    for (let x = 0; x < W; x++) {
+      const sx = Math.min(width - 1, Math.max(0, (x + 0.5) / f - 0.5));
+      const x0 = Math.floor(sx), x1 = Math.min(width - 1, x0 + 1), fx = sx - x0;
+      const a = g[y0 * width + x0] + (g[y0 * width + x1] - g[y0 * width + x0]) * fx;
+      const b = g[y1 * width + x0] + (g[y1 * width + x1] - g[y1 * width + x0]) * fx;
+      out[y * W + x] = a + (b - a) * fy + 0.5;
+    }
+  }
+  return { g: out, W, H };
+}
+
+// findCellsIn, run on an upscaled copy when the UI is laid out for a small frame.
+function findCellsScaled(g, width, height, sizeHeight) {
+  if (sizeHeight >= UPSCALE_BELOW) return findCellsIn(g, width, height, sizeHeight);
+  const f = Math.min(2, UPSCALE_TO / sizeHeight);
+  const u = upscale(g, width, height, f);
+  const k = width / u.W, kh = height / u.H;
+  return findCellsIn(u.g, u.W, u.H, sizeHeight * (u.H / height)).map((c) => {
+    const x = Math.round(c.x * k), y = Math.round(c.y * kh);
+    return { ...c, x, y, w: Math.round((c.x + c.w) * k) - x, h: Math.round((c.y + c.h) * kh) - y };
+  });
 }
 
 // sizeHeight: the height the UI was laid out for, in this image's pixels.
@@ -134,7 +172,7 @@ export function findCellsInRegion(frame, r) {
   for (let y = 0; y < r.h; y++) {
     for (let x = 0, i = ((r.y + y) * width + r.x) * 4, o = y * r.w; x < r.w; x++, i += 4) g[o + x] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
   }
-  return findCellsIn(g, r.w, r.h, frame.height).map((c) => ({ ...c, x: c.x + r.x, y: c.y + r.y }));
+  return findCellsScaled(g, r.w, r.h, frame.height).map((c) => ({ ...c, x: c.x + r.x, y: c.y + r.y }));
 }
 
 // The cell list after the area `changed` was searched again (found = cells from a search of

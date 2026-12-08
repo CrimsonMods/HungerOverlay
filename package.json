@@ -7,15 +7,62 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/progress.test.js test/keep.test.js test/mapCapture.test.js test/vision.test.js test/markers.test.js test/questMarkers.test.js test/learn.test.js test/mapLocate.test.js test/mapTrack.test.js test/journal.test.js test/focus.test.js test/gameSaves.test.js",
+    "test": "node --test test/progress.test.js test/keep.test.js test/mapCapture.test.js test/vision.test.js test/markers.test.js test/questMarkers.test.js test/learn.test.js test/mapLocate.test.js test/mapTrack.test.js test/journal.test.js test/focus.test.js test/gameSaves.test.js test/dataDir.test.js test/updater.test.js",
     "icons": "node src/vision/cli.js icons",
-    "recognise": "node src/vision/cli.js recognise"
+    "recognise": "node src/vision/cli.js recognise",
+    "dist": "electron-builder --win portable --publish never",
+    "changelog": "node scripts/changelog.mjs"
   },
   "dependencies": {
     "cheerio": "^1.0.0",
     "sharp": "^0.34.5"
   },
   "devDependencies": {
-    "electron": "^39.0.0"
+    "electron": "^39.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "local.hunger-overlay",
+    "productName": "HUNGER Overlay",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": false,
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!src/scraper/**"
+    ],
+    "extraResources": [
+      {
+        "from": "data",
+        "to": "data",
+        "filter": [
+          "**/*",
+          "!cache/**",
+          "!samples/**",
+          "!screens/**",
+          "!screenshot-*.png",
+          "!progress.json",
+          "!journal-progress.json",
+          "!icons/inbox/**",
+          "!icons/ignored/**",
+          "!maps/_capture-log.json"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "HungerOverlay-${version}-portable.exe"
+    }
   }
 }
