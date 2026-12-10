@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1 (2026-12-08)
+
+### Features
+
+- add window bounds management for overlay positioning (ce81f4b)
+
 ## v0.1.0 (2026-12-08)
 
 ### Features
