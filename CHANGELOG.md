@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0 (2026-12-10)
+
+### Features
+
+- add map pins for containers and items, enhancing quest overlay functionality (a7acd28)
+- add window bounds management for overlay positioning (ce81f4b)
+
 ## v0.1.1 (2026-12-08)
 
 ### Features
