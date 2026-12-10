@@ -3,7 +3,8 @@
 // - Gives the capture window grey 2048² copies of the map pictures (data/images) to find
 //   the map with (mapScan.js / src/vision/mapTrack.js).
 // - Gets back where the map sits in the game's frame, and draws the markers of your
-//   pinned/tracked quests there, numbered as in the Map tab, in the shared click-through
+//   pinned/tracked quests there, numbered as in the Map tab, and the spots of the containers
+//   and items given a Map Pin, in the shared click-through
 //   layer over the game (layer.js, drawn by questLayer.js). They show only while the map is open.
 // Runs only while the in-game markers are on (Settings), because it rides on their capture.
 import { ipcMain, screen } from 'electron';
@@ -12,13 +13,13 @@ import fs from 'node:fs/promises';
 import sharp from 'sharp';
 import { imageFile } from '../imagePath.js';
 import { loadQuestMarkers } from '../questMarkersLoad.js';
-import { markersFor, activeQuests } from '../questMarkers.js';
+import { markersFor, activeQuests, pinnedFor, pinLines } from '../questMarkers.js';
 import { decodeProgress } from '../progress.js';
 import { DEFAULT_SIDE } from '../vision/mapLocate.js';
 
 const SIDE = 2048;
 
-// getSettings(): overlay settings ({ character, pinned }); dataDir: data/; layer: layer.js.
+// getSettings(): overlay settings ({ character, pinned, mapPins }); dataDir: data/; layer: layer.js.
 // getProgress(): progress as the rest of the overlay sees it (site import, Journal syncs and the
 // game's own pins merged); defaults to the site import alone.
 export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = null }) {
@@ -53,6 +54,11 @@ export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = 
       const src = [...new Set(g.spots.map((sp) => `${sp.source ?? sp.how}${sp.chance != null ? ` ${pct(sp.chance)}` : ''}`))].slice(0, 3).join(', ');
       return { x: g.x, y: g.y, n: g.n, how: g.how, count: g.spots.length, label: obj ?? q.title, src };
     });
+    // Map Pins first, so quest markers draw on top of them.
+    const boxes = pinnedFor(data, view.slug, getSettings().mapPins ?? []).map((g) => ({
+      x: g.x, y: g.y, how: g.kind === 'box' ? 'box' : g.exact ? 'item' : 'maybe', label: g.label, img: g.img, count: g.spots.length, src: g.kind === 'item' ? pinLines(g).slice(0, 3).join(', ') : '',
+    }));
+    marks = [...boxes, ...marks];
     return marks;
   }
 

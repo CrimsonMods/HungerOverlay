@@ -54,7 +54,7 @@ let input; // one watcher process for the Journal key and whether the game is in
 let gameSaves; // the game's own save files: quests pinned in the game, Journal entries opened
 let game = null; // gameProgress(): { [hero]: { pinned, seen } } as quest slugs
 let updater; // new versions from GitHub Releases (portable exe only)
-let settings = { bounds: null, opacity: 0.92, character: null, pinned: {}, stock: {}, autoUpdate: true };
+let settings = { bounds: null, opacity: 0.92, character: null, pinned: {}, stock: {}, mapPins: [], autoUpdate: true };
 
 const readJson = (p, fallback) => fs.readFile(p, 'utf8').then(JSON.parse).catch(() => fallback);
 const saveSettings = () => fs.writeFile(SETTINGS(), JSON.stringify(settings, null, 2)).catch(() => {});
@@ -242,11 +242,13 @@ function gameState() {
 }
 ipcMain.handle('game:get', gameState);
 // Overlay-only pins and selected character (kept locally, never sent to the site).
-ipcMain.handle('prefs:get', () => ({ character: settings.character, pinned: settings.pinned, stock: settings.stock }));
+ipcMain.handle('prefs:get', () => ({ character: settings.character, pinned: settings.pinned, stock: settings.stock, mapPins: settings.mapPins ?? [] }));
 ipcMain.on('prefs:set', (_e, prefs) => {
   if (typeof prefs?.character === 'string') settings.character = prefs.character;
   if (prefs?.pinned && typeof prefs.pinned === 'object') settings.pinned = prefs.pinned;
   if (prefs?.stock && typeof prefs.stock === 'object') settings.stock = prefs.stock;
+  // Container types shown on the maps (slugs as in /containers/<slug>), for every character.
+  if (Array.isArray(prefs?.mapPins)) settings.mapPins = prefs.mapPins.filter((x) => typeof x === 'string');
   saveSettings();
   questOverlay?.refresh();
 });

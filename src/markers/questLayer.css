@@ -9,3 +9,11 @@ html, body { margin: 0; width: 100%; height: 100%; background: transparent; over
 .qm .dot i { position: absolute; top: -0.7em; right: -0.75em; min-width: 1.1em; height: 1.1em; padding: 0 0.2em; border-radius: 0.6em; background: #111; color: #fff; font-size: 0.7em; font-style: normal; font-weight: 700; line-height: 1.1em; text-align: center; }
 .qm.dia .dot i { transform: rotate(-45deg); }
 .qm .tag { margin-top: 0.35em; padding: 0.1em 0.4em; border-radius: 0.3em; background: rgba(20, 17, 14, 0.82); color: #f1e7d2; font-size: 0.7em; white-space: nowrap; max-width: 18em; overflow: hidden; text-overflow: ellipsis; }
+.qm.box .tile { width: 1.6em; height: 1.6em; border-radius: 0.3em; overflow: hidden; background: #111; border: 0.12em solid #f6edd6; box-shadow: 0 0 0 0.08em rgba(0, 0, 0, 0.7), 0 0.1em 0.3em rgba(0, 0, 0, 0.6); }
+/* The site's container pictures are dark renders on black: crop the margin and lift them. */
+.qm.box .tile img { width: 100%; height: 100%; display: block; object-fit: cover; transform: scale(1.4); filter: brightness(1.8) contrast(1.1); }
+/* Item pins: round, gold; dashed when only a possible drop from a container there. */
+.qm.pin .tile { width: 1.5em; height: 1.5em; border-radius: 50%; background: rgba(17, 14, 10, 0.9); border: 0.14em solid #e9c46a; box-shadow: 0 0 0 0.08em rgba(0, 0, 0, 0.7), 0 0.1em 0.3em rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; position: relative; }
+.qm.pin.maybe .tile { border-style: dashed; opacity: 0.85; }
+.qm.pin .tile img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.qm.pin .tile i { position: absolute; top: -0.7em; right: -0.75em; min-width: 1.1em; height: 1.1em; padding: 0 0.2em; border-radius: 0.6em; background: #111; color: #fff; font-size: 0.7em; font-style: normal; font-weight: 700; line-height: 1.1em; text-align: center; }

@@ -1,5 +1,6 @@
 import { itemsToKeep, keepTab, badgeMap } from './keep.js';
 import { renderQuestMap } from './questmap.js';
+import { itemPin } from '../questMarkers.js';
 import { initJournal } from './journal.js';
 import { initUpdates } from './updates.js';
 
@@ -155,6 +156,7 @@ function showDetail(r, push = true) {
     facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, typeof v === 'object' && v ? money(v) : String(v ?? '—'))])) : null,
     r.highlights?.length ? h('ul', { class: 'highlights' }, ...r.highlights.map((t) => h('li', {}, t))) : null,
     questDetails(r),
+    mapPinBar(r),
     r.section === 'quests' ? questChain(r) : null,
     ...(r.essentials ?? []).map((ec) => [
       h('h3', {}, ec.heading),
@@ -182,7 +184,7 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
 
 // Progress: decoded per character by the main process (src/progress.js).
 let progress = null;
-let prefs = { character: null, pinned: {}, stock: {} };
+let prefs = { character: null, pinned: {}, stock: {}, mapPins: [] };
 const char = () => (progress && prefs.character && progress.characters[prefs.character]) || null;
 const doneSet = () => new Set(char()?.done ?? []);
 const objSet = () => new Set(char()?.objDone ?? []);
@@ -196,6 +198,36 @@ function togglePin(id) {
   prefs.pinned = { ...prefs.pinned, [prefs.character]: [...list] };
   window.overlay.setPrefs(prefs);
   renderProgress();
+}
+
+// Map Pin: show a container's spots, or where an item can be found, on the Map tab and the
+// in-game map. The pin is the container's slug, or 'item:<slug>' for items and gathering
+// (record ids are the same slugs as in the points files; src/questMarkers.js).
+const mapPinned = (id) => prefs.mapPins.includes(id);
+function toggleMapPin(id) {
+  prefs.mapPins = mapPinned(id) ? prefs.mapPins.filter((x) => x !== id) : [...prefs.mapPins, id];
+  window.overlay.setPrefs(prefs);
+}
+function mapPinBar(r) {
+  let pin, summary;
+  const count = (spots) => Object.values(spots ?? {}).reduce((a, s) => a + s.length, 0);
+  if (r.section === 'containers') {
+    pin = r.id;
+    const n = count(questMarkers?.containers?.[r.id]?.spots);
+    summary = n ? `${n} spots` : '';
+  } else if (r.section === 'items' || r.section === 'gathering') {
+    pin = itemPin(r.id);
+    const e = questMarkers?.items?.[r.id];
+    const n = count(e?.spots);
+    const d = e?.drops.length ?? 0;
+    const likely = e?.drops.filter((x) => x.chance >= 0.1).length ?? 0; // the Map tab's default chance filter
+    summary = [n && `${n} spots`, d && `in ${d} container${d === 1 ? '' : 's'} (${likely} at ≥ 10 %)`].filter(Boolean).join(' · ');
+  } else return null;
+  const label = () => (mapPinned(pin) ? '📍 On the map' : '📍 Map Pin');
+  const btn = h('button', { class: 'map-pin', disabled: !summary || null, title: summary ? 'Show where it is on the Map tab and the in-game map' : 'Not found on any map',
+    onclick: () => { toggleMapPin(pin); btn.textContent = label(); btn.classList.toggle('on', mapPinned(pin)); } }, label());
+  btn.classList.toggle('on', mapPinned(pin));
+  return h('div', { class: 'quest-actions' }, btn, summary ? h('span', { class: 'meta' }, summary) : null);
 }
 
 function objectiveList(q) {
@@ -342,7 +374,7 @@ $('import').addEventListener('click', async () => {
 // Map tab (src/overlay/questmap.js): markers for pinned/tracked quests.
 let questMarkers = null;
 function renderMap() {
-  renderQuestMap($('questmap'), { data: questMarkers, pinned: pinnedIds(), done: doneSet() });
+  renderQuestMap($('questmap'), { data: questMarkers, pinned: pinnedIds(), done: doneSet(), mapPins: prefs.mapPins, onUnpin: (id) => { toggleMapPin(id); renderMap(); } });
 }
 
 // Which maps still need a visit in the Quest Tracker for their quest markers.
