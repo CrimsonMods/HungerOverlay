@@ -14,6 +14,7 @@ import sharp from 'sharp';
 import { imageFile } from '../imagePath.js';
 import { loadQuestMarkers } from '../questMarkersLoad.js';
 import { markersFor, activeQuests, pinnedFor, pinLines } from '../questMarkers.js';
+import { gameDisplay } from './layer.js';
 import { decodeProgress } from '../progress.js';
 import { DEFAULT_SIDE } from '../vision/mapLocate.js';
 
@@ -62,13 +63,7 @@ export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = 
     return marks;
   }
 
-  // The display the game covers: the one whose pixel size has the frame's aspect ratio
-  // (frames arrive scaled to 720p), else the primary one.
-  function displayFor(w, h) {
-    const all = screen.getAllDisplays();
-    const r = w / h;
-    return all.find((d) => Math.abs((d.size.width * d.scaleFactor) / (d.size.height * d.scaleFactor) - r) < 0.01) ?? screen.getPrimaryDisplay();
-  }
+  const displayFor = (w, h) => gameDisplay(screen.getAllDisplays(), w, h, screen.getDisplayNearestPoint(screen.getCursorScreenPoint())) ?? screen.getPrimaryDisplay();
 
   const hide = () => layer.hide('quests');
 

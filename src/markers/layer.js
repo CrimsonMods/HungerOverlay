@@ -16,6 +16,17 @@
 import path from 'node:path';
 
 export const IDLE_MS = 30000;
+
+// The display the game covers: the one whose pixel size equals the frame, else the one with
+// its aspect ratio (map frames arrive scaled to 720p). With several alike (two 16:9
+// monitors), the one under the mouse, since the player is using the game.
+export function gameDisplay(displays, w, h, cursor) {
+  const px = (d) => [Math.round(d.size.width * d.scaleFactor), Math.round(d.size.height * d.scaleFactor)];
+  const exact = displays.filter((d) => px(d)[0] === w && px(d)[1] === h);
+  const alike = exact.length ? exact : displays.filter((d) => Math.abs(px(d)[0] / px(d)[1] - w / h) < 0.01);
+  return alike.find((d) => d.id === cursor?.id) ?? alike[0] ?? null;
+}
+
 // The IPC channel each kind is drawn on (handled in markers.js and questLayer.js).
 const CHANNELS = { badges: 'markers:draw', quests: 'markers:quests' };
 
