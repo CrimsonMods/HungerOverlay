@@ -35,7 +35,9 @@ export function createJournal({ dataDir, getSettings, saveSettings, progressChan
   let last = { message: '', at: null };
 
   const load = async () => (local ??= await fs.readFile(file, 'utf8').then(JSON.parse).catch(() => emptyLocal()));
-  const save = () => fs.writeFile(file, JSON.stringify(local, null, 2));
+  // One write at a time: overlapping writes to one file can leave the tail of a longer one behind.
+  let saving = Promise.resolve();
+  const save = () => (saving = saving.catch(() => {}).then(() => fs.writeFile(file, JSON.stringify(local, null, 2))));
   const status = (message, extra = {}) => {
     last = { message, at: new Date().toISOString(), ...extra };
     notify(last);

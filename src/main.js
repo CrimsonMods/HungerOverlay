@@ -57,7 +57,9 @@ let updater; // new versions from GitHub Releases (portable exe only)
 let settings = { bounds: null, opacity: 0.92, character: null, pinned: {}, stock: {}, mapPins: [], autoUpdate: true };
 
 const readJson = (p, fallback) => fs.readFile(p, 'utf8').then(JSON.parse).catch(() => fallback);
-const saveSettings = () => fs.writeFile(SETTINGS(), JSON.stringify(settings, null, 2)).catch(() => {});
+// One write at a time: overlapping writes to one file can leave the tail of a longer one behind.
+let settingsWrite = Promise.resolve();
+const saveSettings = () => (settingsWrite = settingsWrite.then(() => fs.writeFile(SETTINGS(), JSON.stringify(settings, null, 2))).catch(() => {}));
 
 function createOverlay() {
   const areas = screen.getAllDisplays().map((d) => d.workArea);
