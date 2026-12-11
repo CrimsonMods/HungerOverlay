@@ -15,6 +15,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ensureIndex, addLearned, removeLearned } from '../vision/buildIndex.js';
 import { createLearnStore, learnedItemPath } from '../vision/learn.js';
+import { gameDisplay } from './layer.js';
 
 export const DEFAULT_MARKERS = {
   enabled: false,
@@ -191,11 +192,7 @@ export function createMarkers({ root, dataDir, getSettings, saveSettings, notify
     status('Off');
   }
 
-  // The display the game covers: the one whose pixel size equals the captured frame.
-  function displayFor(w, h) {
-    const all = screen.getAllDisplays();
-    return all.find((d) => Math.round(d.size.width * d.scaleFactor) === w && Math.round(d.size.height * d.scaleFactor) === h) ?? screen.getPrimaryDisplay();
-  }
+  const displayFor = (w, h) => gameDisplay(screen.getAllDisplays(), w, h, screen.getDisplayNearestPoint(screen.getCursorScreenPoint())) ?? screen.getPrimaryDisplay();
 
   function draw(f) {
     frame = f;

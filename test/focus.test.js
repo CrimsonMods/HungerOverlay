@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scanDue, BACKGROUND_MS } from '../src/markers/focus.js';
 import { parseWatchLine } from '../src/journal/keys.js';
-import { createLayer } from '../src/markers/layer.js';
+import { createLayer, gameDisplay } from '../src/markers/layer.js';
 
 test('scanDue: every frame in front, about one a second behind', () => {
   assert.equal(scanDue(100, 90, true), true);
@@ -158,4 +158,16 @@ test('layer: follows the display of the kind that draws', () => {
   const other = { x: 2560, y: 0, width: 1920, height: 1080 };
   layer.show('quests', other, { marks: [1] });
   assert.deepEqual(made[0].getBounds(), other);
+});
+
+test('gameDisplay: two alike monitors pick the one under the mouse', () => {
+  const left = { id: 1, size: { width: 1920, height: 1080 }, scaleFactor: 1 };
+  const right = { id: 2, size: { width: 1536, height: 864 }, scaleFactor: 1.25 }; // also 1920x1080 px
+  const wide = { id: 3, size: { width: 3440, height: 1440 }, scaleFactor: 1 };
+  const all = [left, right, wide];
+  assert.equal(gameDisplay(all, 1920, 1080, right), right); // badges: exact pixel size
+  assert.equal(gameDisplay(all, 1920, 1080, wide), left); // mouse elsewhere: first alike
+  assert.equal(gameDisplay(all, 1280, 720, right), right); // map: 720p frame, by aspect ratio
+  assert.equal(gameDisplay(all, 1720, 720, null), wide);
+  assert.equal(gameDisplay([wide], 1280, 720, null), null); // no match: caller falls back
 });
