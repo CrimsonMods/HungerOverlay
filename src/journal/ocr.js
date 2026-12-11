@@ -15,7 +15,9 @@ export async function ocr(png) {
     const out = await new Promise((resolve, reject) =>
       execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT, '-Path', file],
         { windowsHide: true, timeout: 20000, maxBuffer: 4 << 20 },
-        (err, stdout) => (err && !stdout ? reject(err) : resolve(stdout))));
+        (err, stdout, stderr) => (err
+          ? reject(new Error(`Windows OCR didn't run: ${err.killed ? 'timed out' : stderr.trim().split(/\r?\n/)[0] || err.message}`))
+          : resolve(stdout))));
     const res = JSON.parse(out.trim() || '{}');
     if (res.error) throw new Error(res.error);
     return (res.lines ?? []).sort((a, b) => a.y - b.y);
