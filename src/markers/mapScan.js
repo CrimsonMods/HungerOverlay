@@ -3,19 +3,18 @@
 // open, and then capture.js skips its own menu check for that frame.
 //
 // - Map closed: only the help-box corner is copied out of the frame (like the BACK-button
-//   check), a few hundred bytes, at the idle frame rate.
+//   check), a few hundred bytes, on each frame.
 // - Map open: a 720p copy of the whole frame goes to the tracker (src/vision/mapTrack.js)
-//   at MAP_FPS; while a search runs, frames that arrive are skipped.
+//   on every frame; while a search runs, frames that arrive are skipped.
 // Results go to main, which draws the markers in their own click-through window.
 import { prepareMap } from '../vision/mapLocate.js';
 import { createMapTracker } from '../vision/mapTrack.js';
 import { mapScreenOpen, mapBoxRegion } from '../vision/mapScreen.js';
 import { copyRects } from './scan.js';
 
-const MAP_FPS = 4;
 const WORK_HEIGHT = 720;
 
-export function createMapScan(api, { setRate, idleFps }) {
+export function createMapScan(api) {
   let tracker = null;
   let loading = null;
   let noMaps = false;
@@ -74,7 +73,6 @@ export function createMapScan(api, { setRate, idleFps }) {
     if (!open) return;
     open = false;
     tracker?.reset();
-    setRate(idleFps);
     send({ open: false });
   }
 
@@ -93,7 +91,6 @@ export function createMapScan(api, { setRate, idleFps }) {
         if (!tracker) return false;
       }
       open = true;
-      setRate(MAP_FPS);
     }
     if (busy) return true; // a search is still running on an earlier frame
     busy = true;

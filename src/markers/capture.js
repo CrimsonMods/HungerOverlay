@@ -23,8 +23,9 @@ import { copyRects, changedArea, SAMPLE_STEP } from './scan.js';
 import { createMapScan } from './mapScan.js';
 import { scanDue } from './focus.js';
 
-const IDLE_FPS = 3; // a menu opening is seen within a third of a second
-const OPEN_FPS = 5; // 5 scans/s; a menu closing is seen within 0.2 s
+// One fixed rate: changing a desktop track's frameRate with applyConstraints leaks ~45 MB of
+// native memory in the main process per change (Electron 39), and menus and the map change it often.
+const FPS = 5; // a menu opening or closing is seen within 0.2 s
 const CHECK_MS = 150; // the screen-changed check runs on every scan while a menu is open
 const CHANGED = 0.002; // share of brightness samples that must change to search for cells again there
 const WHOLE = 0.4; // a change covering more of the frame than this searches all of it
@@ -34,7 +35,7 @@ const YUV = new Set(['I420', 'I420A', 'I422', 'I444', 'NV12']);
 
 const api = window.hoMarkers;
 // Quest markers on the in-game map (mapScan.js): looks at idle frames before the menu check.
-const mapScan = createMapScan(api, { setRate, idleFps: IDLE_FPS });
+const mapScan = createMapScan(api);
 
 let recognise = null;
 let stream = null;
@@ -98,7 +99,7 @@ async function start(sourceId) {
     if (!recognise) await loadIndex();
     const s = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId, maxWidth: 7680, maxHeight: 4320, maxFrameRate: IDLE_FPS } },
+      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId, maxWidth: 7680, maxHeight: 4320, maxFrameRate: FPS } },
     });
     if (run !== token) return s.getTracks().forEach((t) => t.stop());
     stream = s;
@@ -140,7 +141,6 @@ async function pump(token, rd) {
       rects = null;
       lastSent = '';
       mapScan.reset();
-      setRate(IDLE_FPS);
     }
     gotFrame = true;
     stalled = false;
@@ -174,10 +174,6 @@ async function serveGrabs(f) {
   await f.copyTo(buf, { rect: { x: vr.x, y: vr.y, width: w, height: h }, format: 'RGBA', layout: [{ offset: 0, stride: w * 4 }] });
   const data = buf.subarray(0, w * h * 4);
   for (const id of ids) api.sendFrame(id, { width: w, height: h, data });
-}
-
-function setRate(fps) {
-  stream?.getVideoTracks()[0]?.applyConstraints({ frameRate: { max: fps } }).catch(() => {});
 }
 
 // Copies rectangle r of the frame into the full-size RGBA buffer at the same place.
@@ -241,7 +237,6 @@ async function scanFrame(f) {
     if (!menuOpen({ data: region, width: back.w, height: back.h, ox: back.x, oy: back.y, fullHeight: H }).open) return;
     open = true;
     rects = null;
-    setRate(OPEN_FPS);
   }
 
   const now = performance.now();
@@ -290,10 +285,7 @@ async function scanFrame(f) {
     rects = copyRects(res.cells, W, H, { extra: [back] });
   }
   open = res.open;
-  if (!open) {
-    rects = null;
-    setRate(IDLE_FPS);
-  }
+  if (!open) rects = null;
   if (collect && open) collectUnknown(res.cells);
   send({
     open,
