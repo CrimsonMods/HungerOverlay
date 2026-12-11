@@ -62,7 +62,8 @@
       ]
     },
     "portable": {
-      "artifactName": "HungerOverlay-${version}-portable.exe"
+      "artifactName": "HungerOverlay-${version}-portable.exe",
+      "unpackDirName": true
     }
   }
 }
