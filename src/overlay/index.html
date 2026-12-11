@@ -46,26 +46,30 @@
 
     <section id="tab-progress" class="tab" hidden>
       <div class="journal-sync">
-        <button id="journal-sync" class="primary">Sync from the in-game Journal</button>
-        <p class="muted">Open your Journal in the game first (the screen with Active Quests), then click Sync.
-          Click the ✓ above the list in the game and sync again to pick up completed quests too.
-          Mark anything else done with ✓ on a quest.</p>
-        <label class="row"><input id="journal-onkey" type="checkbox"> Also sync whenever I open the Journal with
-          <input id="journal-key" class="key" maxlength="1" size="1" autocomplete="off"></label>
-        <p id="journal-status" class="muted"></p>
-        <p id="game-status" class="muted"></p>
+        <div class="sync-row">
+          <div><p id="journal-auto"></p><p id="journal-status" class="muted"></p><p id="game-status" class="muted"></p></div>
+          <button id="journal-sync" title="Open the Journal in the game first">Sync now</button>
+        </div>
+        <details class="sync-help">
+          <summary>How sync works · auto-sync · import</summary>
+          <p class="muted">Open your Journal in the game first (the screen with Active Quests), then click Sync.
+            Click the ✓ above the list in the game and sync again to pick up completed quests too.
+            Mark anything else done with ✓ on a quest.</p>
+          <label class="row"><input id="journal-onkey" type="checkbox"> Also sync whenever I open the Journal with
+            <input id="journal-key" class="key" maxlength="1" size="1" autocomplete="off"></label>
+          <div class="dev-import">
+            <button id="import">Import progress and quest markers from the site</button>
+            <p class="muted">Opens the site in its own window. Log in (or use it as a guest), then close the window; your tracker data is copied locally.
+              To get quest markers, open each map in the site's Quest Tracker while the window is open.</p>
+            <p id="maps-status" class="muted"></p>
+          </div>
+        </details>
       </div>
-      <details class="dev-import">
-        <summary>From the website (developer)</summary>
-        <button id="import">Import progress and quest markers from the site</button>
-        <p class="muted">Opens the site in its own window. Log in (or use it as a guest), then close the window; your tracker data is copied locally.
-          To get quest markers, open each map in the site's Quest Tracker while the window is open.</p>
-        <p id="maps-status" class="muted"></p>
-      </details>
       <div id="progress"></div>
     </section>
 
     <section id="tab-keep" class="tab" hidden>
+      <p class="muted">What your open quests still ask for: don't sell these. Count what you carry with − +.</p>
       <div id="keep-tabs" class="chips"></div>
       <div class="keep-tools">
         <input id="keep-q" type="search" placeholder="Filter items…" autocomplete="off">
