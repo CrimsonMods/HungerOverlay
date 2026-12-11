@@ -155,3 +155,12 @@ fieldset.markers div.row, fieldset.updates div.row { display: flex; flex-wrap: w
 .update-bar span { flex: 1; }
 .update-bar button { border-color: var(--accent); color: var(--accent); padding: 1px 8px; }
 #update-status.bad { color: #d07070; }
+/* Opacity in the title bar; tabs on one row. */
+header .opacity { flex-direction: row; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+header .opacity input { width: 80px; }
+input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
+.tabs button { flex: 1; white-space: nowrap; padding: 4px 6px; }
+.tabs button.gear { flex: none; font-size: 15px; }
+/* Click-through ignores the mouse, so the slider can't be used then: the badge takes its place. */
+header:has(#ct-badge:not([hidden])) .opacity { display: none; }
+.brand, .badge { white-space: nowrap; }

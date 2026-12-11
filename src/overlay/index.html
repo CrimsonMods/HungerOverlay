@@ -10,6 +10,7 @@
   <div class="panel">
     <header class="drag">
       <span class="brand">HUNGER <em>Overlay</em></span>
+      <label class="opacity no-drag" title="Overlay opacity">Opacity <input id="opacity" type="range" min="0.3" max="1" step="0.02"></label>
       <span id="ct-badge" class="badge" hidden>click-through</span>
       <button id="hide" class="icon no-drag" title="Hide">–</button>
       <button id="quit" class="icon no-drag" title="Quit">×</button>
@@ -21,11 +22,11 @@
     </div>
 
     <nav class="tabs no-drag">
-      <button data-tab="search" class="active">Search</button>
-      <button data-tab="progress">My progress</button>
-      <button data-tab="keep">Items to keep</button>
+      <button data-tab="keep" title="Items to keep">Keep</button>
       <button data-tab="map">Map</button>
-      <button data-tab="settings">Settings</button>
+      <button data-tab="progress" title="My progress">Quests</button>
+      <button data-tab="search" class="active">Search</button>
+      <button data-tab="settings" class="gear" title="Settings" aria-label="Settings">⚙</button>
     </nav>
 
     <section id="tab-search" class="tab">
@@ -88,7 +89,6 @@
     </section>
 
     <section id="tab-settings" class="tab" hidden>
-      <label>Opacity <input id="opacity" type="range" min="0.3" max="1" step="0.02"></label>
       <label class="row"><input id="clickthrough" type="checkbox"> Click-through (mouse passes to the game)</label>
       <fieldset class="markers">
         <legend>In-game markers</legend>
