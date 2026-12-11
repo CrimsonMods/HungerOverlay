@@ -1,7 +1,7 @@
 // Electron main process. The overlay is an ordinary always-on-top window:
 // no hooks into the game process, no DLLs, no memory reads. The game must run
 // in borderless-windowed mode for it to show on top.
-import { app, BrowserWindow, globalShortcut, ipcMain, shell, screen, protocol, net } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, shell, screen, protocol, net } from 'electron';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs/promises';
@@ -290,7 +290,12 @@ if (!app.requestSingleInstanceLock()) {
     overlay.show();
     overlay.focus();
   });
-  app.whenReady().then(start);
+  // A failed start would otherwise leave a windowless process holding the lock above,
+  // so every later launch would quit silently.
+  app.whenReady().then(start).catch((err) => {
+    dialog.showErrorBox('HUNGER Overlay could not start', err?.stack ?? String(err));
+    app.quit();
+  });
 }
 
 async function start() {
