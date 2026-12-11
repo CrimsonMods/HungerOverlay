@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.1 (2026-12-11)
+
+### Fixes
+
+- write settings and journal progress one at a time (046c474)
+- show an error and quit when startup fails (f3a85f3)
+- give each portable launch its own unpack dir (7c7c6e1)
+
+### Changes
+
+- Capture the game at one frame rate (e4012ec)
+- Explain each screen in place (0788ea5)
+- Put opacity in the title bar and the tabs on one row (36896df)
+- Draw markers on the monitor that has the game (0202f80)
+
 ## v0.2.0 (2026-12-10)
 
 ### Features
