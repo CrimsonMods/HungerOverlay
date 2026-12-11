@@ -64,6 +64,11 @@ async function loadDb() {
 
 function render() {
   const q = $('q').value.trim().toLowerCase();
+  // Nothing typed or picked: an A–Z list of all 1400 entries says nothing, so ask instead.
+  if (!q && !activeSection) {
+    $('results').replaceChildren(h('li', { class: 'hint' }, 'Type a name, or pick a category above.'));
+    return;
+  }
   const hits = records
     .filter((r) => (!activeSection || r.section === activeSection) && (!q || r.title.toLowerCase().includes(q)))
     .sort((a, b) => (q ? a.title.toLowerCase().indexOf(q) - b.title.toLowerCase().indexOf(q) : 0) || a.title.localeCompare(b.title))
@@ -235,7 +240,7 @@ function objectiveList(q) {
   return h('ol', { class: 'rows objectives' }, ...(q.objectives ?? []).map((o) => {
     const ok = o.key && od.has(o.key);
     return h('li', { class: ok ? 'ok' : null },
-      h('span', {}, o.text, o.best && !ok ? h('small', {}, 'best source: ', ref(o.best.name, o.best.href), o.best.odds ? ` (${o.best.odds})` : '') : null),
+      h('span', {}, o.text, o.best && !ok ? h('small', {}, 'Best from ', ref(o.best.name, o.best.href), o.best.odds ? ` · ${String(o.best.odds).replace(/^1\/([\d.]+)$/, (_, n) => `1 in ${Math.round(n)}`)}` : '') : null),
       h('span', { class: 'v' }, ok ? '✓' : o.type ?? ''),
     );
   }));
@@ -297,7 +302,7 @@ function renderProgress() {
 
 // Items to keep
 let keepTabSel = 'all';
-const KEEP_TABS = [['all', 'All'], ['pinned', 'Pinned'], ['story', 'Story ahead'], ['repeat', 'Repeatables']];
+const KEEP_TABS = [['all', 'All'], ['pinned', 'Pinned'], ['story', 'Story'], ['repeat', 'Repeatables']];
 const stockOf = (path) => prefs.stock[prefs.character]?.[path] ?? 0;
 function setStock(path, n) {
   const mine = { ...(prefs.stock[prefs.character] ?? {}), [path]: Math.max(0, n) };
@@ -316,7 +321,8 @@ function renderKeep() {
   if (!char()) {
     $('keep-tabs').replaceChildren();
     grid.replaceChildren();
-    $('keep-status').textContent = 'Import your progress (My progress tab) to see what your remaining quests need.';
+    $('keep-status').replaceChildren('Sync your quests first; this list fills itself from them. ',
+      h('button', { onclick: () => document.querySelector('[data-tab="progress"]').click() }, 'Go to Quests'));
     lastKeep = null;
     publishBadges();
     return;
@@ -353,7 +359,11 @@ function renderKeep() {
     paint();
     return tile;
   }));
-  $('keep-status').textContent = rows.length ? `${prefs.character} · hover a tile for the quests · Shift+click ±5` : 'Nothing needed here.';
+  // The footer is the key to the badges these items get on the game's inventory screens (src/markers/badges.js).
+  $('keep-status').replaceChildren(...(rows.length
+    ? ['In the game: ', ...[['pinned', '★ n', 'pinned'], ['story', 'n', 'story'], ['repeat', 'R n', 'repeatable'], ['done', '✓', 'enough']]
+      .flatMap(([k, b, what]) => [h('span', { class: `keep-badge ${k}` }, b), ` ${what}  `])]
+    : [q || hide ? 'No items match.' : 'Your open quests need nothing to keep.']));
 }
 $('keep-q').addEventListener('input', renderKeep);
 $('keep-hide').addEventListener('change', renderKeep);
@@ -473,7 +483,8 @@ async function initMarkers() {
   const s = await window.overlay.getState();
   $('opacity').value = s.opacity;
   $('clickthrough').checked = s.clickThrough;
-  $('hotkeys').textContent = `${s.hotkeys.toggle}: show/hide · ${s.hotkeys.clickThrough}: toggle click-through · ${s.hotkeys.markers}: markers on/off`;
+  $('hotkeys').replaceChildren(...[[s.hotkeys.toggle, 'Show or hide the overlay'], [s.hotkeys.clickThrough, 'Click-through on or off'], [s.hotkeys.markers, 'In-game markers on or off']]
+    .flatMap(([k, what]) => [h('kbd', {}, k.replace('Control', 'Ctrl').replace(/\+/g, ' + ')), h('span', {}, what)]));
   initMarkers();
   initJournal();
   initUpdates();

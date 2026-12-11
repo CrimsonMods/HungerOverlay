@@ -68,8 +68,9 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 11px;
 .more { border: none; color: var(--muted); font-size: 11px; padding: 2px 0; }
 .r-common, .rows a.r-common { color: #d8d2c6; } .r-uncommon, .rows a.r-uncommon { color: #7fbf6a; } .r-rare, .rows a.r-rare { color: #5e9bd6; } .r-epic, .rows a.r-epic { color: #b07ad6; } .r-legendary, .rows a.r-legendary { color: #e0a040; }
 .coin-copper { color: #c98a5a; } .coin-silver { color: #c8c8d0; } .coin-gold { color: #e6c35c; }
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(214, 190, 150, 0.45); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(214, 190, 150, 0.7); }
 .highlights { margin: 6px 0; padding-left: 16px; color: var(--text); }
 .objectives { counter-reset: obj; }
 .objectives li span:first-child::before { counter-increment: obj; content: counter(obj) ". "; color: var(--accent); }
@@ -147,11 +148,37 @@ fieldset.markers div.row, fieldset.updates div.row { display: flex; flex-wrap: w
 .journal-sync { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .journal-sync input.key { width: 2em; text-align: center; text-transform: uppercase; padding: 0 2px; }
 #journal-status.bad, #game-status.bad { color: #d07070; }
-.dev-import { margin-bottom: 8px; }
-.dev-import summary { color: var(--muted); font-size: 12px; cursor: pointer; }
-.dev-import > * + * { margin-top: 6px; }
 #tab-settings { overflow-y: auto; }
 .update-bar { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 12px; color: var(--accent); border-bottom: 1px solid var(--line); background: var(--hover); }
 .update-bar span { flex: 1; }
 .update-bar button { border-color: var(--accent); color: var(--accent); padding: 1px 8px; }
 #update-status.bad { color: #d07070; }
+/* Opacity in the title bar; tabs on one row. */
+header .opacity { flex-direction: row; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+header .opacity input { width: 80px; }
+input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
+.tabs button { flex: 1; white-space: nowrap; padding: 4px 6px; }
+.tabs button.gear { flex: none; font-size: 15px; }
+/* Click-through ignores the mouse, so the slider can't be used then: the badge takes its place. */
+header:has(#ct-badge:not([hidden])) .opacity { display: none; }
+.brand, .badge { white-space: nowrap; }
+/* Quests: one sync row; the how-to and the site import fold away. */
+.sync-row { display: flex; align-items: center; gap: 10px; }
+.sync-row > div { flex: 1; }
+.sync-row button { width: auto; flex: none; }
+.sync-help summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+.sync-help > * + *, .dev-import > * + * { margin-top: 6px; }
+/* Search: a prompt instead of an A–Z list while nothing is typed. */
+.list li.hint { color: var(--muted); border: none; cursor: default; justify-content: center; padding: 16px 0; }
+.list li.hint:hover { background: none; }
+#filters button { text-transform: capitalize; }
+/* Keep: key to the in-game badges (same colours as src/markers/markers.css). */
+.keep-badge { display: inline-block; padding: 0 4px; border-radius: 4px; font-weight: 700; font-size: 10px; line-height: 15px; color: #fff; }
+.keep-badge.pinned { background: #c9a25e; color: #1a140b; }
+.keep-badge.story { background: #2f9e55; }
+.keep-badge.repeat { background: #2f6fb8; }
+.keep-badge.done { background: #6b6b6b; }
+#keep-status button { margin-left: 4px; }
+/* Settings: shortcuts as keys. */
+#hotkeys { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+#hotkeys kbd { font: inherit; font-size: 11px; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
