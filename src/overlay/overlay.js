@@ -34,7 +34,7 @@ document.querySelectorAll('.tabs button').forEach((b) =>
   b.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab').forEach((t) => (t.hidden = t.id !== `tab-${b.dataset.tab}`));
-    if (b.dataset.tab === 'map') renderMap();
+    if (b.dataset.tab === 'map') renderMap({ fresh: true });
   }),
 );
 
@@ -184,7 +184,7 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
 
 // Progress: decoded per character by the main process (src/progress.js).
 let progress = null;
-let prefs = { character: null, pinned: {}, stock: {}, mapPins: [] };
+let prefs = { character: null, pinned: {}, stock: {}, mapPins: [], mapHidden: [], minChance: 0.1 };
 const char = () => (progress && prefs.character && progress.characters[prefs.character]) || null;
 const doneSet = () => new Set(char()?.done ?? []);
 const objSet = () => new Set(char()?.objDone ?? []);
@@ -220,8 +220,8 @@ function mapPinBar(r) {
     const e = questMarkers?.items?.[r.id];
     const n = count(e?.spots);
     const d = e?.drops.length ?? 0;
-    const likely = e?.drops.filter((x) => x.chance >= 0.1).length ?? 0; // the Map tab's default chance filter
-    summary = [n && `${n} spots`, d && `in ${d} container${d === 1 ? '' : 's'} (${likely} at ≥ 10 %)`].filter(Boolean).join(' · ');
+    const likely = e?.drops.filter((x) => x.chance >= prefs.minChance).length ?? 0; // the maps' drop filter
+    summary = [n && `${n} spots`, d && `in ${d} container${d === 1 ? '' : 's'} (${likely} at ≥ ${Math.round(prefs.minChance * 100)} %)`].filter(Boolean).join(' · ');
   } else return null;
   const label = () => (mapPinned(pin) ? '📍 On the map' : '📍 Map Pin');
   const btn = h('button', { class: 'map-pin', disabled: !summary || null, title: summary ? 'Show where it is on the Map tab and the in-game map' : 'Not found on any map',
@@ -306,6 +306,18 @@ function setStock(path, n) {
   publishBadges();
 }
 
+// 📍 on a Keep tile: shows the item on the Map tab and the in-game map. Toggles in place,
+// so several items can be pinned in a row.
+function pinButton(pin) {
+  const btn = h('button', { class: 'keep-pin', onclick: () => { toggleMapPin(pin); paint(); } }, '📍');
+  const paint = () => {
+    btn.classList.toggle('on', mapPinned(pin));
+    btn.title = mapPinned(pin) ? 'On the map · click to remove' : 'Show where to find it on the map';
+  };
+  paint();
+  return btn;
+}
+
 // The in-game markers show the Items to keep state of the current character (all quests).
 let lastKeep = null;
 const publishBadges = () => window.overlay.setBadges(lastKeep ? badgeMap(lastKeep, stockOf) : {});
@@ -330,10 +342,12 @@ function renderKeep() {
 
   const q = $('keep-q').value.trim().toLowerCase();
   const hide = $('keep-hide').checked;
+  // Items for pinned quests first, then story, then repeatables (the in-game badge order).
+  const rank = (e) => (e.quests.some((x) => x.pinned) ? 0 : e.quests.some((x) => x.group === 'story') ? 1 : 2);
   const rows = keepTab(keep, keepTabSel)
     .map((e) => ({ ...e, item: byPath.get(e.path) }))
     .filter((e) => e.item && (!q || e.item.title.toLowerCase().includes(q)) && (!hide || stockOf(e.path) < e.need))
-    .sort((a, b) => a.item.title.localeCompare(b.item.title));
+    .sort((a, b) => rank(a) - rank(b) || a.item.title.localeCompare(b.item.title));
 
   grid.replaceChildren(...rows.map((e) => {
     const count = h('b', {}, '');
@@ -344,7 +358,9 @@ function renderKeep() {
       tile.classList.toggle('complete', have >= e.need);
     };
     const step = (d) => (ev) => { setStock(e.path, stockOf(e.path) + d * (ev.shiftKey ? 5 : 1)); paint(); };
+    const pin = itemPin(e.item.id);
     tile.append(
+      questMarkers?.items?.[e.item.id] ? pinButton(pin) : '',
       h('a', { class: 'keep-name', onclick: () => showDetail(e.item) }, e.item.title),
       h('div', { class: 'keep-art', onclick: () => showDetail(e.item) }, pic(e.item)),
       h('div', { class: 'keep-q' }, e.quests.length === 1 ? e.quests[0].title : `${e.quests.length} quests`),
@@ -362,6 +378,7 @@ async function loadProgress() {
   progress = await window.overlay.getProgress();
   renderProgress();
   questMarkers = await window.overlay.getQuestMarkers();
+  renderKeep(); // its 📍 buttons need the markers
   if (!$('tab-map').hidden) renderMap();
 }
 $('import').addEventListener('click', async () => {
@@ -373,8 +390,16 @@ $('import').addEventListener('click', async () => {
 
 // Map tab (src/overlay/questmap.js): markers for pinned/tracked quests.
 let questMarkers = null;
-function renderMap() {
-  renderQuestMap($('questmap'), { data: questMarkers, pinned: pinnedIds(), done: doneSet(), mapPins: prefs.mapPins, onUnpin: (id) => { toggleMapPin(id); renderMap(); } });
+function renderMap({ fresh = false } = {}) {
+  const pin = (id) => { toggleMapPin(id); renderMap(); };
+  const needed = [...(lastKeep ?? [])].filter(([path, e]) => stockOf(path) < e.need).map(([path]) => byPath.get(path)?.id).filter(Boolean);
+  renderQuestMap($('questmap'), { data: questMarkers, pinned: pinnedIds(), done: doneSet(), mapPins: prefs.mapPins, onUnpin: pin, onPin: pin, needed, fresh,
+    hidden: prefs.mapHidden, onHide: (slug) => {
+      prefs.mapHidden = prefs.mapHidden.includes(slug) ? prefs.mapHidden.filter((x) => x !== slug) : [...prefs.mapHidden, slug];
+      window.overlay.setPrefs(prefs);
+      renderMap();
+    },
+    minChance: prefs.minChance, onChance: (c) => { prefs.minChance = c; window.overlay.setPrefs(prefs); renderMap(); } });
 }
 
 // Which maps still need a visit in the Quest Tracker for their quest markers.

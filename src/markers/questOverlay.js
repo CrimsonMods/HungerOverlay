@@ -19,7 +19,7 @@ import { DEFAULT_SIDE } from '../vision/mapLocate.js';
 
 const SIDE = 2048;
 
-// getSettings(): overlay settings ({ character, pinned, mapPins }); dataDir: data/; layer: layer.js.
+// getSettings(): overlay settings ({ character, pinned, mapPins, minChance }); dataDir: data/; layer: layer.js.
 // getProgress(): progress as the rest of the overlay sees it (site import, Journal syncs and the
 // game's own pins merged); defaults to the site import alone.
 export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = null }) {
@@ -41,12 +41,14 @@ export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = 
     const s = getSettings();
     const name = s.character && chars[s.character] ? s.character : Object.keys(chars).sort((a, b) => chars[b].done.length - chars[a].done.length)[0];
     const c = chars[name] ?? { done: [], tracked: [] };
-    return activeQuests(data, { pinned: s.pinned?.[name] ?? [], tracked: c.tracked, done: c.done });
+    const hidden = new Set(s.mapHidden ?? []); // hidden in the Map tab; numbers stay as there
+    return activeQuests(data, { pinned: s.pinned?.[name] ?? [], tracked: c.tracked, done: c.done }).filter((q) => !hidden.has(q.slug));
   }
 
   async function compute() {
     if (!data || !view?.slug) return (marks = []);
-    const groups = markersFor(data, view.slug, await active());
+    const minChance = getSettings().minChance ?? 0.1; // the Map tab's drop filter
+    const groups = markersFor(data, view.slug, await active(), { minChance });
     const pct = (c) => `${(c * 100).toFixed(c < 0.1 ? 1 : 0)} %`;
     marks = groups.map((g) => {
       const q = data.quests[g.quest];
@@ -55,8 +57,8 @@ export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = 
       return { x: g.x, y: g.y, n: g.n, how: g.how, count: g.spots.length, label: obj ?? q.title, src };
     });
     // Map Pins first, so quest markers draw on top of them.
-    const boxes = pinnedFor(data, view.slug, getSettings().mapPins ?? []).map((g) => ({
-      x: g.x, y: g.y, how: g.kind === 'box' ? 'box' : g.exact ? 'item' : 'maybe', label: g.label, img: g.img, count: g.spots.length, src: g.kind === 'item' ? pinLines(g).slice(0, 3).join(', ') : '',
+    const boxes = pinnedFor(data, view.slug, getSettings().mapPins ?? [], { minChance }).map((g) => ({
+      x: g.x, y: g.y, how: g.kind === 'box' ? 'box' : 'item', label: g.label, img: g.img, count: g.spots.length, src: g.kind === 'item' ? pinLines(g).slice(0, 3).join(', ') : '',
     }));
     marks = [...boxes, ...marks];
     return marks;

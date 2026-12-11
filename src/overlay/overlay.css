@@ -126,9 +126,8 @@ fieldset.markers div.row, fieldset.updates div.row { display: flex; flex-wrap: w
 .qm-boxico { width: 15px; height: 15px; flex: none; border-radius: 3px; overflow: hidden; background: #111; display: inline-block; }
 .qm-boxico img { width: 100%; height: 100%; display: block; object-fit: contain; }
 .qm-itemico { border-radius: 50%; border: 1px solid #e9c46a; }
-/* Item pins: round, gold; dashed when it is only a possible drop from a container there. */
+/* Item pins: round, gold, where the item is for sure. */
 .qm-item-mk { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: rgba(17, 14, 10, 0.9); border: 2px solid #e9c46a; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.5); transform: scale(calc(1 / var(--z, 1))); display: flex; align-items: center; justify-content: center; }
-.qm-item-mk.qm-maybe { border-style: dashed; opacity: 0.85; }
 .qm-item-mk img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; }
 .qm-item-mk i, .qm-box-mk i { position: absolute; top: -7px; right: -7px; min-width: 11px; height: 11px; padding: 0 2px; border-radius: 6px; background: #111; color: #fff; font-size: 8px; font-style: normal; line-height: 11px; text-align: center; }
 .qm-box { background: #e8d9a8; border-radius: 3px; }
@@ -155,3 +154,29 @@ fieldset.markers div.row, fieldset.updates div.row { display: flex; flex-wrap: w
 .update-bar span { flex: 1; }
 .update-bar button { border-color: var(--accent); color: var(--accent); padding: 1px 8px; }
 #update-status.bad { color: #d07070; }
+.qm-legend li.qm-pinrow { display: block; }
+.qm-pinhead { display: flex; align-items: center; gap: 6px; }
+.qm-drops { list-style: none; margin: 2px 0 4px 21px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.qm-drops li { display: flex; align-items: center; gap: 6px; }
+.qm-drops .map-pin { margin-left: auto; font-size: 11px; padding: 0 8px; }
+.keep-tile { position: relative; }
+.keep-pin { position: absolute; top: 2px; right: 2px; border: none; padding: 0 3px; font-size: 12px; line-height: 1; opacity: 0.45; filter: grayscale(1); }
+.keep-pin:hover, .keep-pin.on { opacity: 1; filter: none; background: none; }
+.qm-h { margin: 6px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.qm-loot { margin-left: 0; }
+#tab-map { overflow-y: auto; }
+.qm-legend { overflow: visible; }
+.qm-h small { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: normal; }
+.qm-legend li.qm-toggle { cursor: pointer; border-radius: 4px; }
+.qm-legend li.qm-toggle:hover { background: rgba(255, 255, 255, 0.05); }
+.qm-legend li.qm-off { opacity: 0.45; }
+.qm-legend li.qm-off .qm-dot { filter: grayscale(1); }
+.qm-legend li.qm-removed { opacity: 0.55; }
+.qm-legend li.qm-removed .qm-drops { pointer-events: none; }
+/* The map stays square and fits the tab's height too, so a short window shrinks it instead of cutting it. */
+#tab-map { container-type: size; }
+.qm-stage { width: min(100%, 100cqh - 44px); margin: 0 auto; }
+.qm-tip { position: absolute; z-index: 5; max-width: 85%; padding: 5px 8px; border-radius: 6px; background: rgba(20, 17, 13, 0.95); border: 1px solid var(--line); color: var(--text); font-size: 11px; line-height: 1.35; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+.qm-tip b { display: block; font-size: 12px; }
+.qm-tip div { color: var(--muted); }
+.qm-tip[hidden] { display: none; }
