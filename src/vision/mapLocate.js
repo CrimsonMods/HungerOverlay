@@ -24,6 +24,7 @@ const COARSE = 32; // coarse frame grid width in cells
 const SCALE_STEP = 1.08;
 const LEVELS = [96, 192, 320]; // refinement grids (width in cells)
 const KEEP = 4; // candidates carried from the coarse pass
+const STRONG = 0.9; // a quick identification must fit this well (right maps 0.96+, a zoomed-in wrong one 0.82)
 const MIN_ON_MAP = 0.12; // share of usable cells that must be on the map
 const BG = 20; // grey level standing in for the dark background around the map
 
@@ -180,12 +181,6 @@ function coarseAt(M, G, s, out, win) {
 const toInternal = (M, t) => t && { ...t, s: (t.s * M.siteSide) / M.side };
 const toSite = (M, t) => t && { ...t, s: (t.s * M.side) / M.siteSide };
 
-// NCC of the default view only (cheap): for "is the map open, and which one".
-export function scoreDefault(F, M) {
-  const d = toInternal(M, defaultView(F.width, F.height, M.siteSide));
-  return score(M, frameGrid(F, LEVELS[0]), d.s, d.ox, d.oy);
-}
-
 // Scores a given transform (site px) on a fine grid: to check a tracked transform cheaply.
 export function scoreAt(F, M, t) {
   const i = toInternal(M, t);
@@ -256,20 +251,37 @@ export function snapDefault(F, M, t) {
   return near ? { ...d, score: t.score } : t;
 }
 
-// Which map is open. maps: { [slug]: prepared map }. Tries each map's default view first
-// (cheap); only if none fits does it run the full search on every map.
+// Which map is open. maps: { [slug]: prepared map }; hint: the slug seen last, tried first.
+// Locates the view once with one map, then ranks every map at that view: opened zoomed out,
+// all maps share the square's place, only their details differ, and the right one ranks first.
+// When nothing fits there (zoomed in on another map) it searches each map in full.
 // Returns { slug, ...transform } or null when nothing scores at least minScore.
-export function identifyMap(F, maps, { minScore = 0.75 } = {}) {
+export function identifyMap(F, maps, { minScore = 0.75, hint = null } = {}) {
+  const slugs = Object.keys(maps);
+  const first = maps[hint] ? hint : slugs[0];
+  const t = locateMap(F, maps[first]);
+  const found = { [first]: t }; // searches already run, reused by the full search below
+  if (t) {
+    const G = frameGrid(F, LEVELS[1]);
+    let top = null;
+    for (const slug of slugs) {
+      const M = maps[slug];
+      const tt = { s: (t.s * maps[first].siteSide) / M.siteSide, ox: t.ox, oy: t.oy };
+      const i = toInternal(M, tt);
+      const r = score(M, G, i.s, i.ox, i.oy);
+      if (!top || r > top.score) top = { slug, t: tt, score: r };
+    }
+    if (top.score >= STRONG) {
+      if (top.slug === first) return { slug: first, ...t };
+      const r = locateMap(F, maps[top.slug], { prev: top.t });
+      if (r && r.score >= STRONG) return { slug: top.slug, ...r };
+      if (r) found[top.slug] = r;
+    }
+  }
   let best = null;
   for (const [slug, M] of Object.entries(maps)) {
-    const r = scoreDefault(F, M);
-    if (!best || r > best.score) best = { slug, ...defaultView(F.width, F.height, M.siteSide), score: r };
-  }
-  if (best && best.score >= 0.9) return best;
-  best = null;
-  for (const [slug, M] of Object.entries(maps)) {
-    const t = locateMap(F, M);
-    if (t && (!best || t.score > best.score)) best = { slug, ...t };
+    const r = slug in found ? found[slug] : locateMap(F, M);
+    if (r && (!best || r.score > best.score)) best = { slug, ...r };
   }
   return best && best.score >= minScore ? best : null;
 }

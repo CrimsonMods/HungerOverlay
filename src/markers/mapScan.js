@@ -4,7 +4,7 @@
 //
 // - Map closed: only the help-box corner is copied out of the frame (like the BACK-button
 //   check), a few hundred bytes, on each frame.
-// - Map open: a 720p copy of the whole frame goes to the tracker (src/vision/mapTrack.js)
+// - Map open: a 360p copy of the whole frame goes to the tracker (src/vision/mapTrack.js)
 //   on every frame; while a search runs, frames that arrive are skipped.
 // Results go to main, which draws the markers in their own click-through window.
 import { prepareMap } from '../vision/mapLocate.js';
@@ -12,7 +12,7 @@ import { createMapTracker } from '../vision/mapTrack.js';
 import { mapScreenOpen, mapBoxRegion } from '../vision/mapScreen.js';
 import { copyRects } from './scan.js';
 
-const WORK_HEIGHT = 720;
+const WORK_HEIGHT = 360; // enough to place markers (p90 error ~15 px at 4K); 720 cost 4x per frame in game
 
 export function createMapScan(api) {
   let tracker = null;
