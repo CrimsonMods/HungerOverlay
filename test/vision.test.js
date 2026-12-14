@@ -133,7 +133,7 @@ test('screenshots: inventory items recognised, gameplay ignored', { skip: !haveS
   const c0 = res.cells.find((c) => c.status === 'item');
   for (let y = c0.y + 10; y < c0.y + c0.h - 10; y++) blank.data.fill(0, (y * inv.width + c0.x + 10) * 4, (y * inv.width + c0.x + c0.w - 10) * 4);
   const once = rec(blank, { relayout: false }).cells.find((c) => c.x === c0.x && c.y === c0.y);
-  assert.equal(once.status, 'item', 'first changed scan keeps the old result');
+  assert.equal(once.status, 'pending', 'first changed scan drops the old result');
   const twice = rec(blank, { relayout: false }).cells.find((c) => c.x === c0.x && c.y === c0.y);
   assert.notEqual(twice.status, 'item', 'second scan with the same change matches again');
   rec.stats();

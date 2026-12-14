@@ -62,11 +62,11 @@ export function createRecogniser(index, { cacheSize = 600 } = {}) {
         return hit.res;
       }
       // Changed: match it once it holds still for two scans (a tooltip or the cursor passing
-      // over keeps changing it); until then it keeps its last result.
+      // over keeps changing it). Until then it has no result: the old one may be a moved item.
       if (!eager && !(hit.pending && sameContent(hit.pending, v))) {
         hit.pending = v;
         stats.waited++;
-        return hit.res;
+        return { status: 'pending' };
       }
     }
     stats.matched++;
