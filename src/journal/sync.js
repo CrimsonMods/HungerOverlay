@@ -65,7 +65,7 @@ export function createJournal({ dataDir, getSettings, saveSettings, progressChan
       return w * h > m.width * m.height ? { width: w, height: h } : m;
     }, { width: 0, height: 0 });
     const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: big });
-    const game = sources.find((s) => !own.has(s.id) && s.name.trim().toLowerCase().startsWith(title) && !/overlay/i.test(s.name));
+    const game = sources.find((s) => !own.has(s.id) && s.name.trim().toLowerCase() === title);
     if (!game || game.thumbnail.isEmpty()) return null;
     const { width, height } = game.thumbnail.getSize();
     const data = game.thumbnail.toBitmap(); // BGRA
@@ -80,7 +80,7 @@ export function createJournal({ dataDir, getSettings, saveSettings, progressChan
   // Returns { ok, message }.
   async function readOnce() {
     const frame = await grabFrame();
-    if (!frame) return { ok: false, message: `Couldn't find the game window (title starting "${gameTitle()}").` };
+    if (!frame) return { ok: false, message: `Couldn't find the game window (titled "${gameTitle()}").` };
     // Cheap check first: every full-screen menu, the Journal included, has the BACK button.
     if (!menuOpen(frame).open) return { ok: false, message: 'The Journal isn\'t open in the game.' };
     const lines = await ocr(await listImage(frame));

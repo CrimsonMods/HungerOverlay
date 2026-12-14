@@ -48,8 +48,8 @@ window.hoMarkers.onQuests((d) => {
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     el.style.fontSize = `${em}px`;
-    if (m.how === 'box' || m.how === 'item' || m.how === 'maybe') {
-      el.className = `qm ${m.how === 'box' ? 'box' : `pin${m.how === 'maybe' ? ' maybe' : ''}`}`;
+    if (m.how === 'box' || m.how === 'item') {
+      el.className = `qm ${m.how === 'box' ? 'box' : 'pin'}`;
       const tile = document.createElement('div');
       tile.className = 'tile';
       if (m.img) {
