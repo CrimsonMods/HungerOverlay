@@ -103,7 +103,7 @@ async function start(sourceId) {
     });
     if (run !== token) return s.getTracks().forEach((t) => t.stop());
     stream = s;
-    reader = new MediaStreamTrackProcessor({ track: s.getVideoTracks()[0] }).readable.getReader();
+    reader = new MediaStreamTrackProcessor({ track: s.getVideoTracks()[0], maxBufferSize: 1 }).readable.getReader();
     lastFrame = performance.now();
     // A stream that never delivered a frame failed to start: end it, and main retries with
     // a growing wait. One that did deliver frames has only paused (minimised window): keep
