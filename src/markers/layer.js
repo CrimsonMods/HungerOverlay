@@ -122,6 +122,10 @@ export function createLayer({ BrowserWindow, dir, idleMs = IDLE_MS, setTimer = s
       content.badges = content.quests = null;
       destroy();
     },
+    // The mouse, in the window's own coordinates, for hover labels (the window never gets mouse events).
+    cursor(p) {
+      if (alive() && !win.webContents.isLoading()) win.webContents.send('markers:cursor', p);
+    },
     exists: () => Boolean(alive()),
   };
 }

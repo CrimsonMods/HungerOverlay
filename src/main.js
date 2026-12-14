@@ -335,7 +335,7 @@ async function start() {
     layer,
     input,
   });
-  questOverlay = createQuestOverlay({ dataDir: DATA, getSettings: () => settings, layer, getProgress: mergedProgress });
+  questOverlay = createQuestOverlay({ dataDir: DATA, getSettings: () => settings, layer, getProgress: mergedProgress, covers: () => (overlay?.isVisible() && !overlay.isMinimized() ? [overlay.getBounds()] : []) });
   markers.apply();
   journal = createJournal({
     dataDir: DATA,

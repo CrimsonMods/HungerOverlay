@@ -26,4 +26,5 @@ contextBridge.exposeInMainWorld('hoMarkers', {
   // shared layer window (layer.html): item badges, and quest markers on the map
   onDraw: (cb) => ipcRenderer.on('markers:draw', (_e, d) => cb(d)),
   onQuests: (cb) => ipcRenderer.on('markers:quests', (_e, d) => cb(d)),
+  onCursor: (cb) => ipcRenderer.on('markers:cursor', (_e, p) => cb(p)),
 });

@@ -16,14 +16,15 @@ import { loadQuestMarkers } from '../questMarkersLoad.js';
 import { markersFor, activeQuests, pinnedFor, pinLines } from '../questMarkers.js';
 import { gameDisplay } from './layer.js';
 import { decodeProgress } from '../progress.js';
-import { DEFAULT_SIDE } from '../vision/mapLocate.js';
+import { mapBox } from '../vision/mapScreen.js';
 
 const SIDE = 2048;
 
 // getSettings(): overlay settings ({ character, pinned, mapPins, minChance }); dataDir: data/; layer: layer.js.
 // getProgress(): progress as the rest of the overlay sees it (site import, Journal syncs and the
 // game's own pins merged); defaults to the site import alone.
-export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = null }) {
+// covers(): screen rectangles (DIP) of our own windows, where no marker is drawn.
+export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = null, covers = () => [] }) {
   let data = null; // loadQuestMarkers()
   let view = null; // last result from the capture window
   let marks = []; // markers for view.slug, in site px
@@ -67,13 +68,38 @@ export function createQuestOverlay({ dataDir, getSettings, layer, getProgress = 
 
   const displayFor = (w, h) => gameDisplay(screen.getAllDisplays(), w, h, screen.getDisplayNearestPoint(screen.getCursorScreenPoint())) ?? screen.getPrimaryDisplay();
 
-  const hide = () => layer.hide('quests');
+  const HOVER_MS = 33; // how often the mouse is read while markers show (sent only when it moved)
+  let hover = null;
+  let lastPoint = '';
+  let bounds = null; // of the display the markers are drawn on
+  function watchCursor() {
+    hover = setInterval(() => {
+      const p = screen.getCursorScreenPoint();
+      const key = `${p.x - bounds.x},${p.y - bounds.y}`;
+      if (key === lastPoint) return;
+      lastPoint = key;
+      layer.cursor({ x: p.x - bounds.x, y: p.y - bounds.y });
+    }, HOVER_MS);
+  }
+
+  const hide = () => {
+    clearInterval(hover);
+    hover = null;
+    lastPoint = '';
+    layer.hide('quests');
+  };
 
   function draw() {
     if (!view?.open || view.lost || !view.slug || !marks.length) return hide();
-    const siteSide = data?.maps.find((m) => m.slug === view.slug)?.w ?? 4096;
-    const zoom = (view.s * siteSide) / (DEFAULT_SIDE * view.height);
-    layer.show('quests', displayFor(view.width, view.height).bounds, { view, marks, zoom });
+    bounds = displayFor(view.width, view.height).bounds;
+    // No markers over the overlay's window or the game's help box (its CLOSE button), in layer px.
+    const k = bounds.width / view.width, b = mapBox(view.height);
+    const hidden = [
+      ...covers().map((r) => ({ x: r.x - bounds.x, y: r.y - bounds.y, w: r.width, h: r.height })),
+      { x: b.x0 * k, y: b.y0 * k, w: (b.x1 - b.x0) * k, h: (b.y1 - b.y0) * k },
+    ];
+    layer.show('quests', bounds, { view, marks, hidden });
+    if (!hover) watchCursor();
   }
 
   const fromCapture = (e) => /\/capture\.html$/.test(e.sender.getURL());
