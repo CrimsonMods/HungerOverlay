@@ -25,8 +25,8 @@ public static class HoKeyWatch {
 
   static bool Held(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
-  // Which window is in front: 1 = the game (title starts with the game's title and doesn't
-  // mention "overlay"), 2 = one of the overlay's own windows, 0 = anything else.
+  // Which window is in front: 1 = the game (its whole title is the game's title), 2 = one of
+  // the overlay's own windows, 0 = anything else.
   static int Front(string title, int parentPid, StringBuilder sb) {
     IntPtr h = GetForegroundWindow();
     if (h == IntPtr.Zero) return 0;
@@ -36,7 +36,7 @@ public static class HoKeyWatch {
     sb.Clear();
     GetWindowText(h, sb, sb.Capacity);
     string t = sb.ToString().Trim();
-    return t.StartsWith(title, StringComparison.OrdinalIgnoreCase) && t.IndexOf("overlay", StringComparison.OrdinalIgnoreCase) < 0 ? 1 : 0;
+    return string.Equals(t, title, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
   }
 
   static void Say(string line) {

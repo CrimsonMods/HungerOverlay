@@ -19,7 +19,7 @@ import { gameDisplay } from './layer.js';
 
 export const DEFAULT_MARKERS = {
   enabled: false,
-  windowTitle: 'HUNGER', // the game window's title starts with this (case ignored)
+  windowTitle: 'HUNGER', // the game window's whole title (case ignored): a prefix also caught browser tabs
   kinds: { pinned: true, story: true, repeat: true, done: false },
   collect: true, // keep crops of unrecognised icons to name later in the Teach tab
 };
@@ -75,7 +75,7 @@ export function createMarkers({ root, dataDir, getSettings, saveSettings, notify
     const own = new Set(BrowserWindow.getAllWindows().map((w) => w.getMediaSourceId()));
     const title = cfg().windowTitle.toLowerCase();
     const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } });
-    return sources.find((s) => !own.has(s.id) && s.name.trim().toLowerCase().startsWith(title) && !/overlay/i.test(s.name)) ?? null;
+    return sources.find((s) => !own.has(s.id) && s.name.trim().toLowerCase() === title) ?? null;
   }
 
   async function poll() {
@@ -98,7 +98,7 @@ export function createMarkers({ root, dataDir, getSettings, saveSettings, notify
         capture.webContents.send('markers:source', null);
         draw(null);
       }
-      if (!game) status(`Looking for the game window (title starting "${cfg().windowTitle}")…`);
+      if (!game) status(`Looking for the game window (titled "${cfg().windowTitle}")…`);
     } catch (e) {
       status(`Can't list windows: ${e.message}`);
     }
