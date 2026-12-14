@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.0 (2026-12-14)
+
+### Changes
+
+- Show a map marker's label on hover; no markers over the overlay or the game's help box (ac9fcd7)
+- Make map markers follow pans: frame-to-frame shift, faster map identification, 360p work frame (fe4145e)
+- Drop an item badge when its cell changes; fade new badges in (9b6e2d4)
+- Match the game window by its whole title (70ec601)
+- Map: hide a quest's markers, Undo a removed pin, fit short windows, tooltips (402c3d4)
+- Link Items to keep with the Map (e2182ff)
+- Show where a pinned item is for sure; list its drop containers (4bcd4be)
+
 ## v0.2.1 (2026-12-11)
 
 ### Fixes
